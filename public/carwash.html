@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Insta Car Wash | Book & Track</title>
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
+    .portal-tabs { display: flex; gap: 10px; margin-bottom: 30px; border-bottom: 1px solid #e2e8f0; overflow-x: auto; }
+    .portal-tab { padding: 15px 25px; font-weight: 700; color: #64748b; cursor: pointer; border-bottom: 3px solid transparent; white-space: nowrap; }
+    .portal-tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+    .service-card { background: #fff; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 6px rgba(0,0,0,0.05); transition: 0.3s; }
+    .service-card:hover { transform: translateY(-3px); box-shadow: 0 10px 15px rgba(0,0,0,0.1); }
+    .service-img { width: 100%; height: 180px; object-fit: cover; }
+    .stepper { display: flex; justify-content: space-between; margin-bottom: 30px; position: relative; }
+    .stepper::before { content: ''; position: absolute; top: 15px; left: 10%; right: 10%; height: 2px; background: #e2e8f0; z-index: 1; }
+    .step { position: relative; z-index: 2; text-align: center; background: #fff; padding: 0 10px; font-size: 0.85rem; font-weight: bold; color: #64748b; }
+    .step-circle { width: 32px; height: 32px; border-radius: 50%; background: #e2e8f0; color: #fff; display: flex; align-items: center; justify-content: center; margin: 0 auto 5px; }
+    .step.active .step-circle { background: var(--accent); }
+    .loyalty-card { background: linear-gradient(135deg, #0ea5e9, #3b82f6); color: #fff; padding: 30px; border-radius: 12px; text-align: center; box-shadow: 0 10px 15px rgba(14,165,233,0.3); }
+  </style>
+</head>
+<body>
+<header>
+  <div class="nav">
+    <div class="brand"><a href="/index.html" style="color:inherit; text-decoration:none;">Insta<span>.</span></a></div>
+    <div class="nav-links">
+      <a href="/index.html">Home</a>
+      <a href="/carwash.html" style="color:var(--accent);">Car Wash</a>
+      <a href="/cleaning.html">Cleaning</a>
+      <a href="/absurdity-lab.html">Absurdity Lab</a>
+    </div>
+    <a href="https://wa.me/254726507488" class="btn"><i class="fa-brands fa-whatsapp"></i> WhatsApp Us</a>
+  </div>
+</header>
+
+<section class="hero" style="height: 30vh; min-height: 250px;">
+  <div class="hero-content">
+    <h1>Insta Car Wash</h1>
+    <p>Book, Track, and Earn Loyalty Points.</p>
+  </div>
+</section>
+
+<div class="section">
+  <div class="portal-tabs">
+    <div class="portal-tab active" onclick="switchTab('checkin', this)"><i class="fa-solid fa-car"></i> Check-In</div>
+    <div class="portal-tab" onclick="switchTab('track', this)"><i class="fa-solid fa-location-dot"></i> Track Job</div>
+    <div class="portal-tab" onclick="switchTab('services', this)"><i class="fa-solid fa-list"></i> Services</div>
+    <div class="portal-tab" onclick="switchTab('offers', this)"><i class="fa-solid fa-tags"></i> Offers & Loyalty</div>
+  </div>
+
+  <!-- 1. CHECK IN WIZARD -->
+  <div id="tab-checkin">
+    <div class="card" style="max-width: 800px; margin: 0 auto; padding: 40px;">
+      
+      <div class="stepper" id="stepperHeader">
+        <div class="step active" id="ind-1"><div class="step-circle">1</div>Vehicle Info</div>
+        <div class="step" id="ind-2"><div class="step-circle">2</div>Select Service</div>
+        <div class="step" id="ind-3"><div class="step-circle">3</div>Review & Book</div>
+      </div>
+
+      <!-- Step 1 -->
+      <div id="step-1">
+        <div class="grid grid-2">
+          <div><label>Plate Number *</label><input id="cwPlate" placeholder="KDG 123A" style="text-transform:uppercase;"></div>
+          <div><label>Phone Number *</label><input id="cwPhone" placeholder="2547..." type="tel"></div>
+          <div><label>Your Name</label><input id="cwName" placeholder="John Doe"></div>
+          <div>
+            <label>Car Make *</label>
+            <!-- MASSIVE CAR MAKES DROPDOWN -->
+            <select id="cwMake">
+              <option value="">-- Select Make --</option>
+              <option value="Toyota">Toyota (Prado, Axio, Vitz, etc.)</option>
+              <option value="Nissan">Nissan (X-Trail, Note, etc.)</option>
+              <option value="Subaru">Subaru (Forester, Impreza, etc.)</option>
+              <option value="Mazda">Mazda (Demio, CX-5, etc.)</option>
+              <option value="Mercedes-Benz">Mercedes-Benz</option>
+              <option value="BMW">BMW</option>
+              <option value="Volkswagen">Volkswagen</option>
+              <option value="Audi">Audi</option>
+              <option value="Land Rover">Land Rover (Range Rover, etc.)</option>
+              <option value="Isuzu">Isuzu (D-Max, etc.)</option>
+              <option value="Mitsubishi">Mitsubishi (Pajero, Lancer)</option>
+              <option value="Suzuki">Suzuki (Swift, Alto)</option>
+              <option value="Honda">Honda (CR-V, Fit)</option>
+              <option value="Hyundai">Hyundai (Tucson, i10)</option>
+              <option value="Kia">Kia (Sportage, Picanto)</option>
+              <option value="Peugeot">Peugeot</option>
+              <option value="Volvo">Volvo</option>
+              <option value="Lexus">Lexus</option>
+              <option value="Porsche">Porsche</option>
+              <option value="Ford">Ford</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+          <div style="grid-column: 1/-1;"><label>Car Model (Optional)</label><input id="cwModel" placeholder="e.g. Prado TXL"></div>
+        </div>
+        <div style="text-align:right; margin-top:30px;">
+          <button class="btn" onclick="goToStep(2)">Next <i class="fa-solid fa-arrow-right"></i></button>
+        </div>
+      </div>
+
+      <!-- Step 2 -->
+      <div id="step-2" style="display:none;">
+        <div class="grid grid-2">
+          <div>
+            <label>Select Service *</label>
+            <select id="cwService" onchange="updatePrice()"></select>
+          </div>
+          <div>
+            <label>Estimated Pickup Time</label>
+            <input type="time" id="cwPickupTime">
+          </div>
+        </div>
+        <div style="text-align:right; margin-top:30px;">
+          <button class="btn btn-outline" onclick="goToStep(1)">Back</button>
+          <button class="btn" onclick="goToStep(3)">Next <i class="fa-solid fa-arrow-right"></i></button>
+        </div>
+      </div>
+
+      <!-- Step 3 -->
+      <div id="step-3" style="display:none;">
+        <div style="background:#f8fafc; padding:25px; border-radius:8px; margin-bottom:20px;">
+          <h4 style="color:var(--primary); margin-bottom:15px; border-bottom:1px solid #e2e8f0; padding-bottom:10px;">Review Booking</h4>
+          <p style="margin-bottom:10px;"><strong>Vehicle:</strong> <span id="revCar" style="float:right;"></span></p>
+          <p style="margin-bottom:10px;"><strong>Service:</strong> <span id="revService" style="float:right;"></span></p>
+          <p style="margin-bottom:10px;"><strong>Price:</strong> <span id="revPrice" style="float:right; color:var(--accent); font-weight:bold;"></span></p>
+          <p style="margin-bottom:10px;"><strong>Est. Pickup:</strong> <span id="revTime" style="float:right;"></span></p>
+        </div>
+        <div style="text-align:right;">
+          <button class="btn btn-outline" onclick="goToStep(2)">Back</button>
+          <button class="btn" style="background:#10b981;" onclick="submitCheckIn()">Confirm & Generate Ticket</button>
+        </div>
+      </div>
+
+      <!-- Success Screen -->
+      <div id="checkin-success" style="display:none; text-align:center; padding:40px;">
+        <i class="fa-solid fa-circle-check" style="font-size:5rem; color:#10b981; margin-bottom:20px; animation: pop 0.5s ease;"></i>
+        <h2>Check-In Successful!</h2>
+        <p style="color:#64748b; margin-bottom:20px;">Save this tracking code to check your status.</p>
+        <div style="font-size:2rem; font-weight:800; letter-spacing:3px; color:var(--accent); background:#f0f9ff; padding:20px; border-radius:8px; border: 2px dashed var(--accent); margin-bottom:30px;" id="successCode"></div>
+        <button class="btn" onclick="switchTab('track', document.querySelectorAll('.portal-tab')[1]); document.getElementById('trackInput').value=document.getElementById('successCode').innerText; trackJob();">Track Now</button>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- 2. TRACKING -->
+  <div id="tab-track" style="display:none;">
+    <div class="card" style="max-width: 600px; margin: 0 auto; text-align:center; padding: 40px;">
+      <h3>Track Your Vehicle</h3>
+      <p style="color:#64748b; margin-bottom:25px;">Enter your Tracking Code or Phone Number</p>
+      <div style="display:flex; gap:10px;">
+        <input id="trackInput" placeholder="e.g. INS-A1B2C3 or 2547..." style="text-transform:uppercase; text-align:center; font-size:1.1rem;">
+        <button class="btn" onclick="trackJob()">Track</button>
+      </div>
+      <div id="trackResult" style="margin-top:30px; text-align:left;"></div>
+    </div>
+  </div>
+
+  <!-- 3. SERVICES -->
+  <div id="tab-services" style="display:none;">
+    <div class="grid" id="serviceGrid"></div>
+  </div>
+
+  <!-- 4. OFFERS & LOYALTY -->
+  <div id="tab-offers" style="display:none;">
+    <div class="grid grid-2">
+      <div>
+        <h3 style="margin-bottom:20px;">Active Offers</h3>
+        <div id="offersList"></div>
+      </div>
+      <div>
+        <h3 style="margin-bottom:20px;">Loyalty Points</h3>
+        <div class="loyalty-card">
+          <i class="fa-solid fa-gem" style="font-size:3rem; margin-bottom:15px; opacity:0.8;"></i>
+          <p style="font-size:1.1rem; margin-bottom:15px;">Enter your phone to check points</p>
+          <div style="display:flex; gap:10px;">
+            <input id="loyaltyPhone" placeholder="INS-TRACKING-CODE" style="color:#000; text-align:center;">
+            <button class="btn" style="background:#fff; color:#0ea5e9;" onclick="checkLoyalty()">Check</button>
+          </div>
+          <h2 id="loyaltyPoints" style="margin-top:20px; font-size:2.5rem;"></h2>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- RECEIPT MODAL -->
+<div id="receiptModal" style="display:none; position:fixed; top:0; left:0; right:0; bottom:0; background:rgba(15,23,42,0.6); z-index:1000; justify-content:center; align-items:center;">
+  <div style="background:#fff; width:400px; padding:30px; border-radius:12px;" id="receiptContent">
+    <!-- Filled via JS -->
+  </div>
+</div>
+
+<script src="/app.js"></script>
+<script>
+let SERVICES = [];
+let SELECTED_SERVICE = null;
+let CURRENT_JOB = null;
+
+(async () => {
+  try {
+    SERVICES = await api('/api/carwash/services');
+    document.getElementById('cwService').innerHTML = SERVICES.map(s => `<option value="${Number(s.id)}" data-price="${escapeHtml(s.price)}" data-name="${escapeHtml(s.name)}">${escapeHtml(s.name)} - KES ${escapeHtml(s.price)}</option>`).join('');
+    
+    document.getElementById('serviceGrid').innerHTML = SERVICES.map(s => `
+      <div class="service-card">
+        ${safeMediaUrl(s.image_url) ? `<img src="${safeMediaUrl(s.image_url)}" class="service-img" alt="${escapeHtml(s.name)}">` : ''}
+        <div style="padding:20px;">
+          <h3 style="color:var(--primary); margin-bottom:5px;">${escapeHtml(s.name)}</h3>
+          <p style="font-size:0.9rem; color:#64748b; margin-bottom:15px;">${escapeHtml(s.description)}</p>
+          <strong style="color:var(--accent); font-size:1.3rem;">KES ${escapeHtml(s.price)}</strong>
+        </div>
+      </div>
+    `).join('');
+
+    const offers = await api('/api/carwash/offers');
+    document.getElementById('offersList').innerHTML = offers.map(o => `
+      <div style="background:#fef3c7; border-left:4px solid #f59e0b; padding:20px; margin-bottom:15px; border-radius:4px;">
+        <strong style="color:#92400e; font-size:1.1rem;">${escapeHtml(o.title)}</strong>
+        <p style="font-size:0.9rem; color:#92400e; margin-top:5px; margin-bottom:0;">${escapeHtml(o.description)}</p>
+      </div>
+    `).join('');
+  } catch (err) { console.error("Init error", err); }
+})();
+
+function switchTab(tab, el) {
+  document.querySelectorAll('.portal-tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  document.querySelectorAll('.section > div[id^="tab-"]').forEach(d => d.style.display = 'none');
+  document.getElementById(`tab-${tab}`).style.display = 'block';
+}
+
+function goToStep(step) {
+  [1,2,3].forEach(s => { 
+    document.getElementById(`step-${s}`).style.display = 'none'; 
+    document.getElementById(`ind-${s}`).classList.remove('active'); 
+  });
+  document.getElementById(`step-${step}`).style.display = 'block';
+  document.getElementById(`ind-${step}`).classList.add('active');
+
+  if(step === 3) {
+    const sel = document.getElementById('cwService');
+    SELECTED_SERVICE = sel.options[sel.selectedIndex];
+    const make = document.getElementById('cwMake').value;
+    const model = document.getElementById('cwModel').value;
+    
+    document.getElementById('revCar').innerText = `${make} ${model} (${document.getElementById('cwPlate').value.toUpperCase()})`;
+    document.getElementById('revService').innerText = SELECTED_SERVICE.dataset.name;
+    document.getElementById('revPrice').innerText = `KES ${SELECTED_SERVICE.dataset.price}`;
+    document.getElementById('revTime').innerText = document.getElementById('cwPickupTime').value || 'ASAP';
+  }
+}
+
+async function submitCheckIn() {
+  const data = { 
+    plate: document.getElementById('cwPlate').value, 
+    phone: document.getElementById('cwPhone').value, 
+    customer_name: document.getElementById('cwName').value, 
+    car_make: document.getElementById('cwMake').value, 
+    car_model: document.getElementById('cwModel').value, 
+    service_id: Number(SELECTED_SERVICE.value),
+    estimated_pickup: document.getElementById('cwPickupTime').value 
+  };
+  
+  const res = await api('/api/carwash/checkin', { method: 'POST', body: JSON.stringify(data) });
+  if(res.ok) {
+    document.getElementById('step-3').style.display = 'none';
+    document.getElementById('stepperHeader').style.display = 'none';
+    document.getElementById('checkin-success').style.display = 'block';
+    document.getElementById('successCode').innerText = res.tracking_code;
+  }
+}
+
+async function trackJob() {
+  const code = document.getElementById('trackInput').value;
+  if(!code) return;
+  
+  const res = await api(`/api/carwash/track/${encodeURIComponent(code)}`);
+  if(res.error) return document.getElementById('trackResult').innerHTML = `<p style="color:red; text-align:center;">${escapeHtml(res.error)}</p>`;
+  
+  CURRENT_JOB = res.job;
+  document.getElementById('trackResult').innerHTML = `
+    <div style="border:1px solid #e2e8f0; padding:25px; border-radius:8px; background:#f8fafc;">
+      <div style="display:flex; justify-content:space-between; margin-bottom:20px; border-bottom:1px solid #e2e8f0; padding-bottom:15px;">
+        <h3 style="margin:0; color:var(--primary); font-size:1.4rem;">${escapeHtml(CURRENT_JOB.plate)}</h3>
+        <span class="badge" style="background:${CURRENT_JOB.status==='COMPLETED'?'#dcfce7':'#fef3c7'}; color:${CURRENT_JOB.status==='COMPLETED'?'#166534':'#92400e'}; font-size:0.9rem;">${escapeHtml(CURRENT_JOB.status)}</span>
+      </div>
+      <p style="margin-bottom:10px;"><strong>Service:</strong> <span style="float:right;">${escapeHtml(CURRENT_JOB.service_name)}</span></p>
+      <p style="margin-bottom:10px;"><strong>Price:</strong> <span style="float:right;">KES ${escapeHtml(CURRENT_JOB.amount)}</span></p>
+      <p style="margin-bottom:20px;"><strong>Payment Status:</strong> <span style="float:right; color:${CURRENT_JOB.payment_status==='PAID'?'green':'red'}; font-weight:bold;">${escapeHtml(CURRENT_JOB.payment_status)}</span></p>
+      
+      ${CURRENT_JOB.payment_status !== 'PAID' 
+        ? `<button class="btn" style="width:100%; background:#3b82f6;" onclick="requestPaymentInfo()"><i class="fa-brands fa-whatsapp"></i> Request payment details</button>` 
+        : `<button class="btn" style="width:100%; background:#10b981;" onclick="showReceipt()"><i class="fa-solid fa-receipt"></i> View Receipt</button>`}
+    </div>
+  `;
+}
+
+function requestPaymentInfo() {
+  const message = `Hello, I would like to arrange payment for car wash ticket ${CURRENT_JOB?.ticket_number || ''}.`;
+  window.open(`https://wa.me/254726507488?text=${encodeURIComponent(message)}`, '_blank', 'noopener,noreferrer');
+}
+
+// CUSTOMER RECEIPT VIEW
+function showReceipt() {
+  document.getElementById('receiptContent').innerHTML = `
+    <div style="text-align:center; border-bottom:1px dashed #94a3b8; padding-bottom:15px; margin-bottom:15px;">
+      <h2 style="margin:0; color:var(--primary); font-family:Georgia, serif;">INSTA CAR WASH</h2>
+      <p style="margin:0; font-size:12px; color:#64748b;">Gikambura, Kikuyu | 0726 507 488</p>
+      <p style="margin:0; font-size:12px; color:#64748b;">Date: ${new Date().toLocaleString()}</p>
+    </div>
+    <div style="font-size:14px; line-height:2; color:#374151;">
+      <p style="display:flex; justify-content:space-between; margin:0;"><span>Receipt:</span> <strong>${escapeHtml(CURRENT_JOB.ticket_number)}</strong></p>
+      <p style="display:flex; justify-content:space-between; margin:0;"><span>Plate:</span> <strong>${escapeHtml(CURRENT_JOB.plate)}</strong></p>
+      <p style="display:flex; justify-content:space-between; margin:0;"><span>Car:</span> <strong>${escapeHtml(CURRENT_JOB.car_make)} ${escapeHtml(CURRENT_JOB.car_model)}</strong></p>
+      <p style="display:flex; justify-content:space-between; margin:0;"><span>Service:</span> <strong>${escapeHtml(CURRENT_JOB.service_name)}</strong></p>
+      <hr style="border-top:1px dashed #94a3b8; margin:15px 0;">
+      <h3 style="display:flex; justify-content:space-between; margin:0; color:var(--accent);">TOTAL: <span>KES ${escapeHtml(CURRENT_JOB.amount)}</span></h3>
+    </div>
+    <p style="text-align:center; font-size:12px; margin-top:25px; color:#64748b;">Thank you for your business!</p>
+    <div style="text-align:center; margin-top:25px; display:flex; gap:10px;">
+      <button class="btn" onclick="window.print()" style="flex:1; background:#3b82f6;">Print</button>
+      <button class="btn btn-outline" onclick="document.getElementById('receiptModal').style.display='none'" style="flex:1;">Close</button>
+    </div>
+  `;
+  document.getElementById('receiptModal').style.display = 'flex';
+}
+
+async function checkLoyalty() {
+  const code = document.getElementById('loyaltyPhone').value.trim().toUpperCase();
+  if(!code) return;
+  const result = document.getElementById('loyaltyPoints');
+  try {
+    const data = await api(`/api/carwash/track/${encodeURIComponent(code)}`);
+    result.textContent = `${Number(data.loyalty?.loyalty_points || 0)} Points`;
+  } catch (error) {
+    result.textContent = 'Enter a valid tracking code to view points.';
+  }
+}
+</script>
+</body>
+</html>

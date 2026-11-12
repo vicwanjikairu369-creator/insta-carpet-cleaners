@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#071a4b">
+  <title>The Absurdity Lab | Insta Cleaning</title>
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/os.css">
+</head>
+<body class="os-home os-lab-page">
+  <header class="os-header">
+    <a class="os-brand" href="/" aria-label="Insta Cleaning home">INSTA<span>.</span></a>
+    <nav class="os-nav" aria-label="Main navigation">
+      <a href="/">Home</a>
+      <a href="/cleaning.html">Cleaning</a>
+      <a href="/carwash.html">Car Wash</a>
+      <a href="/stories.html">Stories</a>
+    </nav>
+    <a class="os-nav-cta" href="/admin.html">Campaign studio <span aria-hidden="true">↗</span></a>
+  </header>
+  <main>
+    <section class="os-hero os-lab-hero">
+      <div class="os-hero-content">
+        <p class="os-eyebrow">INSTA CLEANING · CREATIVE DEPARTMENT</p>
+        <h1>THE<br>ABSURDITY<br>LAB<span>.</span></h1>
+        <p class="os-hero-note">A little imagination. A lot of professional cleaning. The ideas here should make you smile—and make it easier to find the service you need.</p>
+        <div class="os-actions">
+          <a class="os-button os-button-light" href="/cleaning.html">Book a service</a>
+          <a class="os-button os-button-outline" href="#campaigns">See what’s on</a>
+        </div>
+      </div>
+    </section>
+    <section class="os-section os-lab-intro">
+      <div>
+        <p class="os-eyebrow">WANTED · STILL AT LARGE</p>
+        <h2>DIRT.<br>We know where it hangs out.</h2>
+      </div>
+      <div class="os-lab-copy">
+        <p>Carpets. Upholstery. Vehicles. The usual suspects. Our cleaning team is real; the case-file drama is just for fun.</p>
+        <a class="os-inline-link" href="/cleaning.html">Report a dirt crime <span aria-hidden="true">↗</span></a>
+      </div>
+    </section>
+    <section id="campaigns" class="os-section os-campaign-section">
+      <p class="os-eyebrow">CURRENT CAMPAIGNS</p>
+      <h2>Ideas from the Lab.</h2>
+      <div id="campaignGrid" class="os-campaign-grid">
+        <p class="os-empty-state">Loading campaigns…</p>
+      </div>
+      <p id="campaignStatus" class="os-campaign-status" role="status" aria-live="polite"></p>
+    </section>
+    <section class="os-final-cta">
+      <p class="os-eyebrow">ALL THE FUN. NONE OF THE GUESSWORK.</p>
+      <h2>Ready to get it clean?</h2>
+      <div class="os-actions">
+        <a class="os-button os-button-light" href="/cleaning.html">Book cleaning</a>
+        <a class="os-button os-button-outline" href="/carwash.html">Visit car wash</a>
+      </div>
+    </section>
+  </main>
+  <footer class="os-footer">
+    <a class="os-brand" href="/">INSTA<span>.</span></a>
+    <p>The business of making clean unforgettable.</p>
+    <small>© 2026 Insta Cleaning · <a href="tel:+254726507488">0726 507 488</a></small>
+  </footer>
+  <script src="/app.js"></script>
+  <script>
+    async function loadCampaigns() {
+      const grid = document.getElementById('campaignGrid');
+      try {
+        const campaigns = await api('/api/campaigns');
+        if (!campaigns.length) {
+          grid.innerHTML = '';
+          const empty = document.createElement('p');
+          empty.className = 'os-empty-state';
+          empty.textContent = 'No active campaigns just yet. Dirt, however, remains very active.';
+          grid.append(empty);
+          return;
+        }
+        grid.replaceChildren();
+        campaigns.forEach(campaign => {
+          const card = document.createElement('article');
+          card.className = 'os-campaign-card';
+          const label = document.createElement('p');
+          label.className = 'os-eyebrow';
+          label.textContent = campaign.kind.replace('-', ' ').toUpperCase();
+          const title = document.createElement('h3');
+          title.textContent = campaign.title;
+          card.append(label, title);
+          if (campaign.body) {
+            const body = document.createElement('p');
+            body.textContent = campaign.body;
+            card.append(body);
+          }
+          const imageUrl = safeMediaUrl(campaign.image_url);
+          if (imageUrl) {
+            const path = new URL(imageUrl, window.location.href).pathname;
+            const isVideo = /\.(mp4|webm|mov)$/i.test(path);
+            const media = document.createElement(isVideo ? 'video' : 'img');
+            media.src = imageUrl;
+            if (isVideo) {
+              media.controls = true;
+              media.preload = 'metadata';
+              media.setAttribute('aria-label', campaign.title);
+            } else {
+              media.alt = campaign.title;
+              media.loading = 'lazy';
+            }
+            card.append(media);
+          }
+          grid.append(card);
+        });
+      } catch (error) {
+        grid.textContent = 'Campaigns are temporarily unavailable. Please try again later.';
+        document.getElementById('campaignStatus').textContent = error.message;
+      }
+    }
+    loadCampaigns();
+  </script>
+</body>
+</html>

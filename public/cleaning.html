@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Cleaning Services | Insta</title>
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
+    .portal-tabs { display: flex; gap: 10px; margin-bottom: 30px; border-bottom: 1px solid #e2e8f0; overflow-x: auto; }
+    .portal-tab { padding: 15px 25px; font-weight: 700; color: #64748b; cursor: pointer; border-bottom: 3px solid transparent; white-space: nowrap; }
+    .portal-tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+    
+    /* Tracking Progress Bar */
+    .track-steps { display: flex; justify-content: space-between; margin: 20px 0; position: relative; }
+    .track-steps::before { content: ''; position: absolute; top: 15px; left: 10%; right: 10%; height: 4px; background: #e2e8f0; z-index: 1; }
+    .track-step { position: relative; z-index: 2; text-align: center; background: #fff; padding: 0 10px; }
+    .track-dot { width: 34px; height: 34px; border-radius: 50%; background: #e2e8f0; color: #64748b; display: flex; align-items: center; justify-content: center; margin: 0 auto 8px; font-weight: bold; font-size: 0.8rem; border: 3px solid #fff; }
+    .track-step.done .track-dot { background: #10b981; color: #fff; }
+    .track-step.active .track-dot { background: var(--accent); color: #fff; box-shadow: 0 0 0 3px #e0f2fe; }
+    .track-label { font-size: 0.75rem; font-weight: 600; color: #64748b; text-transform: uppercase; }
+    .track-step.done .track-label, .track-step.active .track-label { color: var(--primary); }
+  </style>
+</head>
+<body>
+<header>
+  <div class="nav">
+    <div class="brand"><a href="/index.html" style="color:inherit; text-decoration:none;">Insta<span>.</span></a></div>
+    <div class="nav-links">
+      <a href="/about.html">About</a>
+      <a href="/index.html">Home</a>
+      <a href="/cleaning.html" style="color:var(--accent);">Cleaning</a>
+      <a href="/carwash.html">Car Wash</a>
+      <a href="/absurdity-lab.html">Absurdity Lab</a>
+    </div>
+    <a href="https://wa.me/254726507488" class="btn"><i class="fa-brands fa-whatsapp"></i> WhatsApp Us</a>
+  </div>
+</header>
+
+<section class="hero" style="height: 30vh; min-height: 250px;">
+  <div class="hero-content">
+    <h1>Home & Carpet Cleaning</h1>
+    <p>We Pick, We Wash, We Dry, and Deliver in 24 Hours.</p>
+  </div>
+</section>
+
+<div class="section">
+  <div class="portal-tabs">
+    <div class="portal-tab active" onclick="switchTab('book', this)"><i class="fa-solid fa-calendar-plus"></i> Book Service</div>
+    <div class="portal-tab" onclick="switchTab('track', this)"><i class="fa-solid fa-location-dot"></i> Track Pickup</div>
+  </div>
+
+  <!-- 1. BOOKING FORM -->
+  <div id="tab-book">
+    <div class="grid grid-2">
+      <!-- Form -->
+      <div class="card" style="padding: 35px;">
+        <h3 style="margin-bottom: 20px; color:var(--primary);">Book a Cleaning</h3>
+        <form id="bookingForm">
+          <label>Your Name *</label>
+          <input name="customer_name" required placeholder="John Doe">
+          
+          <label>Phone Number *</label>
+          <input name="phone" required placeholder="2547..." type="tel">
+          
+          <label>Pickup Address *</label>
+          <input name="address" required placeholder="Area, street, landmark">
+          
+          <label>Select Service *</label>
+          <select name="service" id="serviceSelect" required onchange="updatePrice()"></select>
+          
+          <label>Quantity (e.g., Number of Carpets)</label>
+          <input name="quantity" id="qtyInput" type="number" value="1" min="1" required onchange="updatePrice()">
+
+          <label>Preferred Date</label>
+          <input name="preferred_date" type="date">
+
+          <label>Preferred Time</label>
+          <input name="preferred_time" type="time">
+
+          <label>Measurements or Approximate Size (Optional)</label>
+          <input name="measurements" maxlength="200" placeholder="For example: 6 × 8 ft">
+
+          <label>Special Instructions (Optional)</label>
+          <textarea name="special_instructions" maxlength="2000" rows="3" placeholder="Anything our team should know?"></textarea>
+          
+          <label>Choose a Cleaner (Optional)</label>
+          <select name="staff_id" id="staffSelect">
+            <option value="">-- Select Cleaner --</option>
+          </select>
+
+          <div style="background:#f0f9ff; padding:15px; border-radius:8px; margin: 20px 0; border: 1px solid #bae6fd;">
+            <strong style="color:var(--primary);">Estimated Total:</strong>
+            <span id="estimateDisplay" style="float:right; font-weight:800; color:var(--accent); font-size:1.2rem;">KES 0</span>
+          </div>
+
+          <button class="btn" type="submit" style="width:100%;">Confirm Booking</button>
+        </form>
+        <div id="bookResult" style="margin-top:15px; font-weight:bold; text-align:center;"></div>
+      </div>
+
+      <!-- Info Side -->
+      <div class="card" style="padding: 35px; background: #f8fafc;">
+        <h3 style="color:var(--primary);">How it works</h3>
+        <ul style="list-style:none; padding:0; margin-top:20px; line-height:2.2;">
+          <li><i class="fa-solid fa-check-circle" style="color:#10b981; margin-right:10px;"></i> We pick up your items</li>
+          <li><i class="fa-solid fa-check-circle" style="color:#10b981; margin-right:10px;"></i> Deep wash & dry</li>
+          <li><i class="fa-solid fa-check-circle" style="color:#10b981; margin-right:10px;"></i> Delivered back in 24 hours</li>
+        </ul>
+        <div style="margin-top:30px;">
+          <h4 style="margin-bottom:10px;">Need help?</h4>
+          <a href="https://wa.me/254726507488" class="btn btn-outline" style="width:100%;"><i class="fa-brands fa-whatsapp"></i> Chat with us</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. TRACKING -->
+  <div id="tab-track" style="display:none;">
+    <div class="card" style="max-width: 600px; margin: 0 auto; text-align:center; padding: 40px;">
+      <h3>Track Your Cleaning Order</h3>
+      <p style="color:#64748b; margin-bottom:25px;">Enter the private booking reference shown after you book.</p>
+      
+      <div style="display:flex; gap:10px; margin-bottom:30px;">
+        <input id="trackPhone" placeholder="CLN-REFERENCE" type="text" style="margin:0;" autocomplete="off">
+        <button class="btn" onclick="trackOrder()" style="margin:0;">Track</button>
+      </div>
+      
+      <div id="trackResult" style="text-align:left;"></div>
+    </div>
+  </div>
+</div>
+
+<script src="/app.js"></script>
+<script>
+let SERVICES = [];
+
+// Initialize
+(async () => {
+  try {
+    SERVICES = await api('/api/services');
+    document.getElementById('serviceSelect').innerHTML = SERVICES.map(s =>
+      `<option value="${Number(s.id)}" data-price="${escapeHtml(s.price)}" data-name="${escapeHtml(s.name)}">${escapeHtml(s.name)} - KES ${escapeHtml(s.price)}</option>`
+    ).join('');
+    
+    const staff = await api('/api/staff');
+    const cleaners = staff.filter(s => String(s.role || '').includes('Cleaner'));
+    document.getElementById('staffSelect').innerHTML += cleaners.map(s => 
+      `<option value="${Number(s.id)}">${escapeHtml(s.name)}</option>`
+    ).join('');
+
+    updatePrice();
+  } catch (err) { console.error("Error loading data", err); }
+})();
+
+function switchTab(tab, el) {
+  document.querySelectorAll('.portal-tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  document.querySelectorAll('.section > div[id^="tab-"]').forEach(d => d.style.display = 'none');
+  document.getElementById(`tab-${tab}`).style.display = 'block';
+}
+
+function updatePrice() {
+  const sel = document.getElementById('serviceSelect');
+  const qty = parseInt(document.getElementById('qtyInput').value) || 1;
+  if(sel.options.length === 0) return;
+  
+  const price = parseInt(sel.options[sel.selectedIndex].dataset.price);
+  document.getElementById('estimateDisplay').innerText = `KES ${(price * qty).toLocaleString()}`;
+}
+
+document.getElementById('bookingForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const form = e.target;
+  const sel = form.service;
+  const qty = parseInt(form.quantity.value);
+
+  const data = {
+    customer_name: form.customer_name.value,
+    phone: form.phone.value,
+    address: form.address.value,
+    service_id: Number(sel.value),
+    quantity: qty,
+    staff_id: form.staff_id.value || null,
+    preferred_date: form.preferred_date.value || null,
+    preferred_time: form.preferred_time.value || null,
+    measurements: form.measurements.value,
+    special_instructions: form.special_instructions.value
+  };
+
+  const btn = form.querySelector('button');
+  btn.innerText = 'Booking...'; btn.disabled = true;
+
+  try {
+    const res = await api('/api/bookings', { method: 'POST', body: JSON.stringify(data) });
+    if(res.ok) {
+      document.getElementById('bookResult').textContent = `Booking received. Save this private tracking reference: ${res.booking_ref}`;
+      document.getElementById('bookResult').style.color = "#10b981";
+      form.reset();
+      updatePrice();
+      setTimeout(() => document.getElementById('bookResult').textContent = '', 15000);
+    }
+  } catch (err) {
+    document.getElementById('bookResult').innerText = "❌ Booking failed. Try again.";
+    document.getElementById('bookResult').style.color = "#ef4444";
+  } finally {
+    btn.innerText = 'Confirm Booking'; btn.disabled = false;
+  }
+});
+
+// Tracking Logic
+const STAGES = ['received', 'picked_up', 'cleaning', 'drying', 'out_for_delivery', 'delivered'];
+const LABELS = ['Received', 'Picked Up', 'Cleaning', 'Drying', 'On the Way', 'Delivered'];
+
+async function trackOrder() {
+  const reference = document.getElementById('trackPhone').value.trim().toUpperCase();
+  if(!reference) return;
+
+  const result = document.getElementById('trackResult');
+  try {
+    const order = await api(`/api/bookings/track/${encodeURIComponent(reference)}`);
+    const idx = STAGES.indexOf(order.status);
+    const stepsHtml = STAGES.map((step, i) => {
+      const stateClass = i < idx ? 'done' : i === idx ? 'active' : '';
+      return `<div class="track-step ${stateClass}"><div class="track-dot">${i < idx ? '✓' : i + 1}</div><div class="track-label">${LABELS[i]}</div></div>`;
+    }).join('');
+    result.innerHTML = `
+      <div style="border:1px solid #e2e8f0; padding:25px; border-radius:8px;">
+        <strong>${escapeHtml(order.service)} (x${escapeHtml(order.quantity)})</strong>
+        <p>Booking: ${escapeHtml(order.booking_ref)} · Status: ${escapeHtml(order.status)}</p>
+        <p>Payment status: ${escapeHtml(order.payment_status)}</p>
+        <div class="track-steps">${stepsHtml}</div>
+        <p>To arrange payment, <a href="https://wa.me/254726507488">contact our team on WhatsApp</a>.</p>
+      </div>`;
+  } catch (error) {
+    result.textContent = error.message;
+  }
+}
+</script>
+</body>
+</html>

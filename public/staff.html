@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#071a4b">
+  <title>Staff Portal | Insta Carpet Cleaners</title>
+  <link rel="stylesheet" href="/staff.css">
+</head>
+<body>
+  <main class="staff-shell">
+    <header class="staff-brand">
+      <a href="/" aria-label="Insta Carpet Cleaners home">INSTA<span>.</span></a>
+      <span>STAFF PORTAL</span>
+    </header>
+
+    <section class="staff-login-card" id="loginPanel">
+      <p class="eyebrow">TEAM ACCESS</p>
+      <h1>Welcome back.</h1>
+      <p>Sign in to see work assigned to you. Your administrator manages staff accounts and password resets.</p>
+      <form id="loginForm">
+        <label for="username">Username</label>
+        <input id="username" name="username" autocomplete="username" required maxlength="32">
+        <label for="password">Password</label>
+        <input id="password" name="password" type="password" autocomplete="current-password" required>
+        <p id="loginMessage" class="message" role="alert"></p>
+        <button type="submit">Sign in to staff portal</button>
+      </form>
+      <a class="admin-link" href="/admin.html">Administrator sign in ↗</a>
+    </section>
+
+    <section id="workPanel" hidden>
+      <div class="work-heading">
+        <div>
+          <p class="eyebrow">YOUR WORKSPACE</p>
+          <h1>Hello, <span id="staffName">team member</span>.</h1>
+          <p id="staffRole" class="role-label"></p>
+        </div>
+        <button id="logoutButton" class="logout-button" type="button">Sign out</button>
+      </div>
+      <div class="work-list" id="jobList" aria-live="polite">
+        <p class="empty-state">Loading your assignments…</p>
+      </div>
+    </section>
+    <footer><a href="/">Insta Carpet Cleaners</a> · Need access help? Contact your administrator.</footer>
+  </main>
+  <script>
+    const loginPanel = document.getElementById('loginPanel');
+    const workPanel = document.getElementById('workPanel');
+    const tokenKey = 'insta_staff_token';
+    const safeText = value => String(value ?? '').replace(/[&<>"']/g, char => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[char]));
+    const authHeaders = () => ({
+      Authorization: `Bearer ${localStorage.getItem(tokenKey) || ''}`,
+      'Content-Type': 'application/json'
+    });
+
+    async function staffApi(url, options = {}) {
+      const response = await fetch(url, {
+        ...options,
+        headers: { ...authHeaders(), ...(options.headers || {}) }
+      });
+      const result = await response.json();
+      if (!response.ok) {
+        if (response.status === 401) signOut();
+        throw new Error(result.error || 'The request could not be completed.');
+      }
+      return result;
+    }
+
+    function signOut() {
+      localStorage.removeItem(tokenKey);
+      workPanel.hidden = true;
+      loginPanel.hidden = false;
+    }
+
+    function nextStatus(job) {
+      if (job.type === 'carwash') return job.status === 'COMPLETED' ? null : 'COMPLETED';
+      const status = String(job.status).toLowerCase();
+      if (status === 'received' || status === 'confirmed') return 'in_progress';
+      if (status === 'in_progress') return 'completed';
+      if (status === 'completed') return 'delivered';
+      return null;
+    }
+
+    async function loadJobs() {
+      const list = document.getElementById('jobList');
+      try {
+        const jobs = await staffApi('/api/staff/jobs');
+        if (!jobs.length) {
+          list.innerHTML = '<div class="empty-state"><strong>No jobs assigned yet.</strong><p>When your administrator assigns work to you, it will appear here.</p></div>';
+          return;
+        }
+        list.innerHTML = jobs.map(job => {
+          const next = nextStatus(job);
+          const statusText = String(job.status || 'received').replaceAll('_', ' ').toLowerCase();
+          return `<article class="job-card">
+            <div class="job-topline"><span class="job-type">${safeText(job.type)}</span><span class="job-status">${safeText(statusText)}</span></div>
+            <h2>${safeText(job.description || 'Assigned job')}</h2>
+            <p class="job-reference">${safeText(job.reference || `Job #${job.id}`)}</p>
+            <dl>
+              <div><dt>Customer</dt><dd>${safeText(job.customer_name)}</dd></div>
+              <div><dt>Phone</dt><dd><a href="tel:${safeText(job.phone)}">${safeText(job.phone)}</a></dd></div>
+              ${job.address ? `<div><dt>Location</dt><dd>${safeText(job.address)}</dd></div>` : ''}
+              ${job.preferred_date ? `<div><dt>Preferred date</dt><dd>${safeText(job.preferred_date)} ${safeText(job.preferred_time || '')}</dd></div>` : ''}
+            </dl>
+            ${next ? `<button type="button" data-job-type="${safeText(job.type)}" data-job-id="${Number(job.id)}" data-next-status="${safeText(next)}">Mark ${safeText(next.replaceAll('_', ' '))}</button>` : '<p class="completed-note">No further status update is available.</p>'}
+          </article>`;
+        }).join('');
+        list.querySelectorAll('button[data-job-id]').forEach(button => {
+          button.addEventListener('click', async () => {
+            button.disabled = true;
+            try {
+              await staffApi(`/api/staff/jobs/${encodeURIComponent(button.dataset.jobType)}/${button.dataset.jobId}`, {
+                method: 'PATCH',
+                body: JSON.stringify({ status: button.dataset.nextStatus })
+              });
+              await loadJobs();
+            } catch (error) {
+              button.disabled = false;
+              alert(error.message);
+            }
+          });
+        });
+      } catch (error) {
+        list.innerHTML = `<p class="message" role="alert">${safeText(error.message)}</p>`;
+      }
+    }
+
+    async function showWorkspace() {
+      const staff = await staffApi('/api/staff/me');
+      document.getElementById('staffName').textContent = staff.name;
+      document.getElementById('staffRole').textContent = staff.role;
+      loginPanel.hidden = true;
+      workPanel.hidden = false;
+      await loadJobs();
+    }
+
+    document.getElementById('loginForm').addEventListener('submit', async event => {
+      event.preventDefault();
+      const message = document.getElementById('loginMessage');
+      message.textContent = '';
+      try {
+        const response = await fetch('/api/staff/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            username: document.getElementById('username').value,
+            password: document.getElementById('password').value
+          })
+        });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || 'Sign in failed.');
+        localStorage.setItem(tokenKey, result.token);
+        document.getElementById('password').value = '';
+        await showWorkspace();
+      } catch (error) {
+        message.textContent = error.message;
+      }
+    });
+    document.getElementById('logoutButton').addEventListener('click', signOut);
+
+    if (localStorage.getItem(tokenKey)) {
+      showWorkspace().catch(error => {
+        signOut();
+        document.getElementById('loginMessage').textContent = error.message;
+      });
+    }
+  </script>
+</body>
+</html>

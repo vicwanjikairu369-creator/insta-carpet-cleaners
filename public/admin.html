@@ -1,0 +1,1023 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Admin POS | Insta</title>
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
+    /* ===== PREMIUM VIOR-STYLE ADMIN OVERRIDES ===== */
+    body.admin-body { background: #f4f6f8; display: flex; height: 100vh; overflow: hidden; margin: 0; font-family: 'Inter', sans-serif; }
+    
+    /* Dark Sidebar */
+    .sidebar { width: 280px; background: #111827; border-right: none; display: flex; flex-direction: column; overflow-y: auto; }
+    .sidebar-header { padding: 25px 20px; font-family: 'Playfair Display', serif; font-weight: 800; font-size: 1.5rem; color: #fff; border-bottom: 1px solid #374151; letter-spacing: 1px; }
+    .sidebar-header span { color: var(--accent); }
+    .menu-group { padding: 20px 20px 10px 20px; font-size: 0.75rem; font-weight: 700; color: #6b7280; text-transform: uppercase; letter-spacing: 1.5px; }
+    .menu-item { padding: 14px 20px; display: flex; align-items: center; gap: 12px; color: #9ca3af; cursor: pointer; font-weight: 600; transition: 0.2s; border-left: 4px solid transparent; }
+    .menu-item:hover { background: #1f2937; color: #fff; }
+    .menu-item.active { background: #1f2937; color: var(--accent); border-left-color: var(--accent); }
+    
+    /* Main Content */
+    .main-content { flex: 1; display: flex; flex-direction: column; overflow-y: auto; padding: 40px; }
+    .topbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px; background: #fff; padding: 20px 30px; border-radius: 16px; box-shadow: 0 4px 20px rgba(0,0,0,0.03); }
+    
+    /* Vior Cards */
+    .vior-card { background: #fff; border-radius: 16px; padding: 35px; box-shadow: 0 4px 20px rgba(0,0,0,0.03); border: 1px solid #e5e7eb; margin-bottom: 30px; }
+    .vior-title { font-family: 'Playfair Display', serif; font-size: 2rem; color: #111827; margin: 0 0 10px 0; font-weight: 700; }
+    .vior-badge { display: inline-block; padding: 6px 12px; border-radius: 999px; font-size: 0.7rem; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; margin-bottom: 15px; }
+    .badge-ops { background: #fee2e2; color: #b91c1c; }
+    .badge-finance { background: #dcfce7; color: #15803d; }
+    .badge-menu { background: #e0f2fe; color: #0369a1; }
+    
+    /* Tables */
+    .vior-table { width: 100%; border-collapse: collapse; margin-top: 15px; }
+    .vior-table th { background: #111827; color: #fff; text-align: left; padding: 15px; font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; }
+    .vior-table th:first-child { border-top-left-radius: 8px; }
+    .vior-table th:last-child { border-top-right-radius: 8px; }
+    .vior-table td { padding: 15px; border-bottom: 1px solid #e5e7eb; color: #374151; font-size: 0.95rem; vertical-align: middle; }
+    .vior-table tr:nth-child(even) { background: #f9fafb; }
+    .vior-table tr:hover { background: #f3f4f6; }
+    
+    /* Forms & Buttons */
+    .vior-input { width: 100%; padding: 12px 15px; border: 1px solid #d1d5db; border-radius: 8px; font-family: inherit; font-size: 0.95rem; margin-bottom: 15px; }
+    .vior-label { display: block; font-size: 0.85rem; font-weight: 600; color: #374151; margin-bottom: 5px; }
+    .vior-btn { background: #111827; color: #fff; padding: 12px 24px; border: none; border-radius: 8px; font-weight: 700; cursor: pointer; transition: 0.2s; }
+    .vior-btn:hover { background: #374151; }
+    .vior-btn-accent { background: var(--accent); }
+    .vior-btn-accent:hover { background: #0284c7; }
+
+    /* Status Loader & Error */
+    .loader { border: 4px solid #f3f4f6; border-top: 4px solid var(--accent); border-radius: 50%; width: 30px; height: 30px; animation: spin 1s linear infinite; margin: 20px auto; }
+    @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+    .error-box { background: #fee2e2; border: 1px solid #f87171; color: #b91c1c; padding: 15px; border-radius: 8px; margin-bottom: 20px; display: none; }
+
+    /* Modals */
+    .modal-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.6); display: none; justify-content: center; align-items: center; z-index: 1000; }
+    .modal-overlay.open { display: flex; }
+    .modal-box { background: #fff; border-radius: 16px; padding: 35px; width: 100%; max-width: 600px; max-height: 90vh; overflow-y: auto; }
+
+    @media (max-width: 900px) {
+      body.admin-body { display: block; height: auto; min-height: 100vh; overflow: auto; }
+      .sidebar { width: 100%; max-height: 260px; }
+      .main-content { overflow: visible; padding: 20px; }
+      .topbar { padding: 16px 20px; }
+      .vior-card { overflow-x: auto; padding: 22px; }
+      .vior-table { min-width: 680px; }
+    }
+
+    @media (max-width: 520px) {
+      .main-content { min-width: 0; padding: 12px; }
+      .main-content > * { min-width: 0; max-width: 100%; }
+      .topbar { width: 100%; align-items: flex-start; flex-wrap: wrap; gap: 12px; padding: 15px; }
+      .topbar h2 { font-size: 1.3rem !important; }
+      .vior-card { padding: 17px; }
+      .modal-box { padding: 24px; width: calc(100% - 24px); }
+      #staffForm > div { grid-template-columns: 1fr !important; gap: 0 !important; }
+    }
+  </style>
+</head>
+<body class="admin-body">
+
+<!-- SIDEBAR -->
+<div class="sidebar">
+  <div class="sidebar-header">Insta<span>.</span> POS</div>
+  
+  <div class="menu-group">Operations</div>
+  <div class="menu-item active" onclick="nav('dashboard', this)"><i class="fa-solid fa-chart-pie"></i> Dashboard & Queue</div>
+  <div class="menu-item" onclick="nav('history', this)"><i class="fa-solid fa-clock-rotate-left"></i> Car Wash History</div>
+  <div class="menu-item" onclick="nav('cleaning', this)"><i class="fa-solid fa-broom"></i> Cleaning Bookings</div>
+  <div class="menu-item" onclick="nav('kitchen', this)"><i class="fa-solid fa-utensils"></i> Kitchen Orders</div>
+  <div class="menu-item" onclick="nav('water', this)"><i class="fa-solid fa-droplet"></i> Water Orders</div>
+
+  <div class="menu-group">Management</div>
+  <div class="menu-item" onclick="nav('finance', this)"><i class="fa-solid fa-money-bill-transfer"></i> Finance & Expenses</div>
+  <div class="menu-item" onclick="nav('services', this)"><i class="fa-solid fa-car"></i> Car Wash Services</div>
+  <div class="menu-item" onclick="nav('recipes', this)"><i class="fa-solid fa-burger"></i> Kitchen Menu</div>
+  <div class="menu-item" onclick="nav('stories', this)"><i class="fa-solid fa-camera"></i> Stories & Moments</div>
+  <div class="menu-item" onclick="nav('lab', this)"><i class="fa-solid fa-flask"></i> Absurdity Lab</div>
+  <div class="menu-item" onclick="nav('staff', this)"><i class="fa-solid fa-users"></i> Staff & Commissions</div>
+  
+  <div class="menu-item" onclick="logout()" style="color:#ef4444; margin-top:auto;"><i class="fa-solid fa-arrow-right-from-bracket"></i> Logout</div>
+</div>
+
+<!-- MAIN CONTENT -->
+<div class="main-content">
+  <div class="topbar">
+    <h2 id="pageTitle" style="margin:0; font-family:'Playfair Display', serif; color:#111827; font-size:1.8rem;">Dashboard & Queue</h2>
+    <div style="font-weight:600; color:#6b7280; font-size:0.9rem;"><i class="fa-solid fa-circle" style="color:#10b981; font-size:0.6rem; margin-right:5px;"></i> System Online</div>
+  </div>
+
+  <!-- ================= VIEW: DASHBOARD & QUEUE ================= -->
+  <div id="view-dashboard">
+    <div id="queueError" class="error-box"></div>
+    
+    <div class="vior-card">
+      <div class="vior-badge badge-ops">Operations</div>
+      <h2 class="vior-title">Live Car Wash Queue</h2>
+      <p style="color:#6b7280; margin-bottom:20px;">Active vehicles for today. Process payments and complete jobs here.</p>
+      
+      <table class="vior-table" id="liveQueueTable">
+        <thead>
+          <tr>
+            <th>Ticket</th>
+            <th>Vehicle</th>
+            <th>Service</th>
+            <th>Staff</th>
+            <th>Status</th>
+            <th>Payment</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody id="queueBody">
+          <tr><td colspan="7"><div class="loader"></div><p style="text-align:center; color:#6b7280;">Connecting to queue...</p></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="vior-card">
+      <div class="vior-badge badge-finance">Finance</div>
+      <h2 class="vior-title">Financial Snapshot</h2>
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 20px;">
+        <div>
+          <p style="margin:0; color:#6b7280; font-size:0.85rem; font-weight:600;">RECORDED REVENUE</p>
+          <h3 style="margin:5px 0 0 0; font-size:1.5rem; color:#111827;">KES <span id="statRevenue">0</span></h3>
+        </div>
+        <div>
+          <p style="margin:0; color:#6b7280; font-size:0.85rem; font-weight:600;">RECORDED EXPENSES</p>
+          <h3 style="margin:5px 0 0 0; font-size:1.5rem; color:#b91c1c;">KES <span id="statExpenses">0</span></h3>
+        </div>
+        <div>
+          <p style="margin:0; color:#6b7280; font-size:0.85rem; font-weight:600;">REVENUE LESS RECORDED EXPENSES</p>
+          <h3 style="margin:5px 0 0 0; font-size:1.5rem; color:#15803d;">KES <span id="statProfit">0</span></h3>
+        </div>
+        <div>
+          <p style="margin:0; color:#6b7280; font-size:0.85rem; font-weight:600;">OUTSTANDING CLEANING & CAR WASH</p>
+          <h3 style="margin:5px 0 0 0; font-size:1.5rem; color:#92400e;">KES <span id="statOutstanding">0</span></h3>
+        </div>
+      </div>
+      <p style="color:#6b7280; margin-bottom:0;">This daily snapshot uses recorded car-wash payments and bookings marked paid; it is not a full profit-and-loss statement. Unpaid kitchen and water orders are not counted as revenue.</p>
+    </div>
+  </div>
+
+  <!-- ================= VIEW: HISTORY ================= -->
+  <div id="view-history" style="display:none;">
+    <div class="vior-card">
+      <div class="vior-badge badge-ops">Records</div>
+      <h2 class="vior-title">Car Wash History</h2>
+      <div style="display:flex; gap:15px; margin-bottom:20px;">
+        <input type="text" id="searchPlate" class="vior-input" placeholder="Search Plate (e.g. KDG)" style="margin:0; max-width:250px;">
+        <input type="date" id="searchDate" class="vior-input" style="margin:0; max-width:250px;">
+        <button class="vior-btn vior-btn-accent" onclick="searchHistory()">Search</button>
+      </div>
+      <table class="vior-table" id="historyTable">
+        <thead><tr><th>Date & Time</th><th>Ticket</th><th>Plate</th><th>Service</th><th>Amount</th><th>Status</th></tr></thead>
+        <tbody><tr><td colspan="6" style="text-align:center;">Search to view history.</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ================= VIEW: CLEANING ================= -->
+  <div id="view-cleaning" style="display:none;">
+    <div class="vior-card">
+      <div class="vior-badge badge-ops">Operations</div>
+      <h2 class="vior-title">Cleaning Bookings</h2>
+      <table class="vior-table" id="cleaningTable">
+        <thead><tr><th>Customer</th><th>Service</th><th>Staff</th><th>Status</th><th>Payment</th><th>Amount</th><th>Assign</th></tr></thead>
+        <tbody><tr><td colspan="7" style="text-align:center;">Loading...</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ================= VIEW: KITCHEN ================= -->
+  <div id="view-kitchen" style="display:none;">
+    <div class="vior-card">
+      <div class="vior-badge badge-ops">Operations</div>
+      <h2 class="vior-title">Incoming Food Orders</h2>
+      <table class="vior-table" id="kitchenOrdersTable">
+        <thead><tr><th>Order #</th><th>Customer</th><th>Phone</th><th>Items</th><th>Total</th><th>Status</th></tr></thead>
+        <tbody><tr><td colspan="6" style="text-align:center;">Loading...</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ================= VIEW: WATER ================= -->
+  <div id="view-water" style="display:none;">
+    <div class="vior-card">
+      <div class="vior-badge badge-ops">Operations</div>
+      <h2 class="vior-title">Water Deliveries</h2>
+      <table class="vior-table" id="waterTable">
+        <thead><tr><th>Customer</th><th>Phone</th><th>Address</th><th>Quantity</th><th>Total</th></tr></thead>
+        <tbody><tr><td colspan="5" style="text-align:center;">Loading...</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+
+</div> <!-- End Main Content -->
+
+<!-- (Modals and JavaScript will be added in Part 2) -->
+</body>
+</html>
+  <!-- ================= VIEW: FINANCE ================= -->
+  <div id="view-finance" style="display:none;">
+    <div class="vior-card">
+      <div class="vior-badge badge-finance">Finance</div>
+      <h2 class="vior-title">Record an Expense</h2>
+      <form id="expenseForm" style="max-width:500px;">
+        <label class="vior-label">Expense Type</label>
+        <select name="type" class="vior-input">
+          <option>Inventory (Soap, etc)</option>
+          <option>Labour</option>
+          <option>Utilities</option>
+          <option>Custom</option>
+        </select>
+        <label class="vior-label">Item / Description</label>
+        <input type="text" name="item_name" class="vior-input" required>
+        <label class="vior-label">Amount (KES)</label>
+        <input type="number" name="amount" class="vior-input" required>
+        <button type="submit" class="vior-btn vior-btn-accent">Save Expense</button>
+      </form>
+    </div>
+    <div class="vior-card">
+      <h2 class="vior-title" style="font-size:1.5rem;">Expense History</h2>
+      <table class="vior-table" id="expensesTable">
+        <thead><tr><th>Date</th><th>Type</th><th>Item</th><th>Amount</th></tr></thead>
+        <tbody><tr><td colspan="4" style="text-align:center;">Loading...</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ================= VIEW: SERVICES ================= -->
+  <div id="view-services" style="display:none;">
+    <div class="vior-card">
+      <div class="vior-badge badge-menu">Menu</div>
+      <h2 class="vior-title">Add Car Wash Service</h2>
+      <form id="serviceForm" style="max-width:600px;">
+        <label class="vior-label">Service Name</label>
+        <input type="text" name="name" class="vior-input" required>
+        <label class="vior-label">Description</label>
+        <input type="text" name="description" class="vior-input" required>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:15px;">
+          <div>
+            <label class="vior-label">Price (KES)</label>
+            <input type="number" name="price" class="vior-input" required>
+          </div>
+          <div>
+            <label class="vior-label">Staff Commission (KES)</label>
+            <input type="number" name="commission" class="vior-input" required>
+          </div>
+        </div>
+        <label class="vior-label">Image URL</label>
+        <input type="url" name="image_url" class="vior-input" required placeholder="https://...">
+        <button type="submit" class="vior-btn vior-btn-accent">Save Service</button>
+      </form>
+    </div>
+    <div class="vior-card">
+      <h2 class="vior-title" style="font-size:1.5rem;">Active Services</h2>
+      <table class="vior-table" id="servicesTable">
+        <thead><tr><th>Image</th><th>Name</th><th>Price</th><th>Commission</th><th>Action</th></tr></thead>
+        <tbody><tr><td colspan="5" style="text-align:center;">Loading...</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ================= VIEW: RECIPES ================= -->
+  <div id="view-recipes" style="display:none;">
+    <div class="vior-card">
+      <div class="vior-badge badge-menu">Menu</div>
+      <h2 class="vior-title">Add Kitchen Recipe</h2>
+      <form id="recipeForm" style="max-width:600px;" enctype="multipart/form-data">
+        <label class="vior-label">Dish Name</label>
+        <input type="text" name="name" class="vior-input" required>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:15px;">
+          <div>
+            <label class="vior-label">Price (KES)</label>
+            <input type="number" name="price" class="vior-input" required>
+          </div>
+          <div>
+            <label class="vior-label">Category</label>
+            <input type="text" name="category" class="vior-input" placeholder="e.g. Mains" required>
+          </div>
+        </div>
+        <label class="vior-label">Description</label>
+        <textarea name="description" class="vior-input" rows="2" required></textarea>
+        <div style="background:#f3f4f6; padding:15px; border-radius:8px; margin-bottom:20px;">
+          <label class="vior-label">Dish Image or Video</label>
+          <input type="file" name="media" class="vior-input" accept="image/*, video/*" style="margin-bottom:10px;">
+          <button type="submit" class="vior-btn vior-btn-accent">Upload Media & Save Dish</button>
+        </div>
+      </form>
+    </div>
+    <div class="vior-card">
+      <h2 class="vior-title" style="font-size:1.5rem;">Current Menu</h2>
+      <table class="vior-table" id="recipesTable">
+        <thead><tr><th>Media</th><th>Name</th><th>Price</th><th>Action</th></tr></thead>
+        <tbody><tr><td colspan="4" style="text-align:center;">Loading...</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ================= VIEW: STORIES ================= -->
+  <div id="view-stories" style="display:none;">
+    <div class="vior-card">
+      <div class="vior-badge badge-ops" style="background:#f3e8ff; color:#7e22ce;">Marketing</div>
+      <h2 class="vior-title">Stories & Moments</h2>
+      <form id="storyForm" style="max-width:600px;" enctype="multipart/form-data">
+        <label class="vior-label">Story Title</label>
+        <input type="text" name="title" class="vior-input" required>
+        <label class="vior-label">Caption / Body</label>
+        <textarea name="body" class="vior-input" rows="2" required></textarea>
+        <div style="background:#f3f4f6; padding:15px; border-radius:8px; margin-bottom:20px;">
+          <label class="vior-label">Story Image or Video</label>
+          <input type="file" name="media" class="vior-input" accept="image/*, video/*" style="margin-bottom:10px;">
+          <button type="submit" class="vior-btn vior-btn-accent">Upload Media & Publish Story</button>
+        </div>
+      </form>
+    </div>
+    <div class="vior-card">
+      <h2 class="vior-title" style="font-size:1.5rem;">Published Moments</h2>
+      <div id="storiesAdminList" style="display:grid; gap:20px;"></div>
+    </div>
+  </div>
+
+  <!-- ================= VIEW: STAFF ================= -->
+  <div id="view-staff" style="display:none;">
+    <div class="vior-card">
+      <div class="vior-badge badge-ops">Management</div>
+      <h2 class="vior-title">Staff & Commissions</h2>
+      <form id="staffForm" style="max-width:600px; margin-bottom:40px;">
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:15px;">
+          <div>
+            <label class="vior-label">Full Name</label>
+            <input type="text" name="name" class="vior-input" required>
+          </div>
+          <div>
+            <label class="vior-label">Phone Number</label>
+            <input type="text" name="phone" class="vior-input" required>
+          </div>
+          <div>
+            <label class="vior-label">Role</label>
+            <select name="role" class="vior-input">
+              <option>Carpet Cleaner</option>
+              <option>Car Wash Attendant</option>
+            </select>
+          </div>
+          <div>
+            <label class="vior-label">Commission Rate (e.g. 0.30)</label>
+            <input type="number" name="commission_rate" step="0.01" class="vior-input" required>
+          </div>
+          <div>
+            <label class="vior-label">Staff portal username</label>
+            <input type="text" name="username" class="vior-input" minlength="3" maxlength="32" pattern="[a-zA-Z0-9._-]+" autocomplete="off" required>
+          </div>
+        </div>
+        <p>We’ll create a random one-time password to share with the staff member. You can reset it any time below.</p>
+        <button type="submit" class="vior-btn vior-btn-accent">Add Staff & Create Login</button>
+      </form>
+      <h3 style="margin-bottom:15px; color:#111827;">Staff accounts</h3>
+      <table class="vior-table" id="staffTable">
+        <thead><tr><th>Name</th><th>Role</th><th>Phone</th><th>Username</th><th>Account</th><th>Actions</th></tr></thead>
+        <tbody><tr><td colspan="6" style="text-align:center;">Loading...</td></tr></tbody>
+      </table>
+      <h3 style="margin-bottom:15px; color:#111827;">Daily Commissions</h3>
+      <table class="vior-table" id="payoutsTable">
+        <thead><tr><th>Staff Name</th><th>Role</th><th>Jobs Paid</th><th>Commission Owed</th><th>Action</th></tr></thead>
+        <tbody><tr><td colspan="5" style="text-align:center;">Loading...</td></tr></tbody>
+      </table>
+    </div>
+    <div class="vior-card">
+      <div class="vior-badge badge-finance">Administrator security</div>
+      <h2 class="vior-title" style="font-size:1.5rem;">Change administrator password</h2>
+      <p>Changing this password signs out all current administrator sessions. Staff passwords are managed separately in Staff Accounts.</p>
+      <form id="adminPasswordForm" style="max-width:600px;">
+        <label class="vior-label" for="currentAdminPassword">Current password</label>
+        <input id="currentAdminPassword" name="current_password" type="password" class="vior-input" autocomplete="current-password" required>
+        <label class="vior-label" for="newAdminPassword">New password (at least 12 characters)</label>
+        <input id="newAdminPassword" name="new_password" type="password" class="vior-input" minlength="12" maxlength="200" autocomplete="new-password" required>
+        <label class="vior-label" for="confirmAdminPassword">Confirm new password</label>
+        <input id="confirmAdminPassword" type="password" class="vior-input" minlength="12" maxlength="200" autocomplete="new-password" required>
+        <p id="adminPasswordMessage" role="status" aria-live="polite"></p>
+        <button type="submit" class="vior-btn vior-btn-accent">Change administrator password</button>
+      </form>
+    </div>
+  </div>
+
+<div id="view-lab" style="display:none;">
+  <div class="vior-card">
+    <div class="vior-badge badge-menu">Campaign Studio</div>
+    <h2 class="vior-title">The Absurdity Lab</h2>
+    <p>Manage the campaign cards and editorial messages shown on the public homepage. Use genuine, approved campaign content and imagery.</p>
+    <form id="campaignForm" style="max-width:700px; margin-top:24px;">
+      <input type="hidden" name="id">
+      <label class="vior-label" for="campaignKind">Campaign placement</label>
+      <select id="campaignKind" name="kind" class="vior-input" required>
+        <option value="hero">Homepage hero</option>
+        <option value="slide">Blue editorial slide</option>
+        <option value="wanted">Wanted poster</option>
+        <option value="challenge">Cleaning challenge</option>
+        <option value="banner">Campaign banner</option>
+        <option value="dirt-boss">Dirt Boss message</option>
+        <option value="museum">Museum exhibit</option>
+      </select>
+      <label class="vior-label" for="campaignTitle">Headline</label>
+      <input id="campaignTitle" name="title" class="vior-input" maxlength="180" required>
+      <label class="vior-label" for="campaignBody">Supporting copy</label>
+      <textarea id="campaignBody" name="body" class="vior-input" rows="4" maxlength="4000"></textarea>
+      <label class="vior-label" for="campaignImage">Image URL (HTTPS or an uploaded media path)</label>
+      <input id="campaignImage" name="image_url" class="vior-input" type="text" placeholder="https://... or /uploads/image.jpg">
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:15px;">
+        <div>
+          <label class="vior-label" for="campaignStarts">Starts (optional)</label>
+          <input id="campaignStarts" name="starts_at" class="vior-input" type="datetime-local">
+        </div>
+        <div>
+          <label class="vior-label" for="campaignEnds">Ends (optional)</label>
+          <input id="campaignEnds" name="ends_at" class="vior-input" type="datetime-local">
+        </div>
+      </div>
+      <label style="display:flex; align-items:center; gap:8px; margin-bottom:16px;">
+        <input name="active" type="checkbox" checked style="width:auto; margin:0;"> Publish when scheduled
+      </label>
+      <label style="display:flex; align-items:center; gap:8px; margin-bottom:16px;">
+        <input name="permission_confirmed" type="checkbox" style="width:auto; margin:0;">
+        I have permission to publish any real customer transformation shown here
+      </label>
+      <p id="campaignMessage" role="status" aria-live="polite"></p>
+      <button type="submit" class="vior-btn vior-btn-accent">Save Campaign</button>
+      <button type="button" class="vior-btn" onclick="resetCampaignForm()">Cancel edit</button>
+    </form>
+  </div>
+  <div class="vior-card">
+    <h2 class="vior-title" style="font-size:1.5rem;">Campaigns</h2>
+    <div id="campaignList" aria-live="polite">Select this section to load campaigns.</div>
+  </div>
+</div>
+
+</div> <!-- End Main Content -->
+
+<div class="modal-overlay" id="adminLogin" role="dialog" aria-modal="true" aria-labelledby="adminLoginTitle">
+  <form id="adminLoginForm" class="modal-box" style="max-width:420px;">
+    <h2 id="adminLoginTitle" style="margin-top:0;">Admin sign in</h2>
+    <p>Use the administrator password configured for this installation.</p>
+    <label class="vior-label" for="adminPassword">Password</label>
+    <input id="adminPassword" name="password" type="password" class="vior-input" autocomplete="current-password" required>
+    <p id="adminLoginError" role="alert" style="color:#b91c1c;"></p>
+    <button class="vior-btn vior-btn-accent" type="submit">Sign in</button>
+    <p style="margin:18px 0 0; font-size:.85rem;">Staff member? <a href="/staff.html" style="color:#1248d8; font-weight:700;">Open the separate staff portal ↗</a></p>
+  </form>
+</div>
+
+<!-- PAYMENT MODAL -->
+<div class="modal-overlay" id="payModal">
+  <div class="modal-box">
+    <h3 style="margin-top:0; font-family:Georgia, serif; color:#111827; font-size:1.8rem;">Record Payment</h3>
+    <div id="paymentFormView">
+      <div style="background:#f0f9ff; padding:15px; border-radius:8px; margin-bottom:20px; display:flex; justify-content:space-between;">
+        <span>Amount Due:</span><strong id="payDue">KES 0</strong>
+      </div>
+      <label class="vior-label">Amount (KES)</label>
+      <input id="payAmount" type="number" class="vior-input">
+      <label class="vior-label">Method</label>
+      <select id="payMethod" class="vior-input"><option value="Cash">Cash received</option><option value="M-Pesa">M-Pesa (verified externally)</option></select>
+      <label class="vior-label" for="payReference">M-Pesa receipt reference</label>
+      <input id="payReference" type="text" class="vior-input" maxlength="100" autocomplete="off" placeholder="Required for verified M-Pesa payments">
+      <div style="text-align:right; margin-top:20px;">
+        <button class="vior-btn" onclick="document.getElementById('payModal').classList.remove('open')">Cancel</button>
+        <button class="vior-btn vior-btn-accent" onclick="processPayment()">Record payment</button>
+      </div>
+    </div>
+    <div id="receiptView" style="display:none;">
+      <div style="text-align:center; border-bottom:1px dashed #9ca3af; padding-bottom:15px; margin-bottom:15px;">
+        <h2 style="margin:0; font-family:Georgia, serif;">INSTA CAR WASH</h2>
+        <p style="margin:0; font-size:12px; color:#6b7280;">Gikambura, Kikuyu | 0726 507 488</p>
+      </div>
+      <div style="font-size:14px; line-height:2;">
+        <p style="display:flex; justify-content:space-between;"><span>Receipt:</span> <strong id="rcptTicket"></strong></p>
+        <p style="display:flex; justify-content:space-between;"><span>Plate:</span> <strong id="rcptPlate"></strong></p>
+        <p style="display:flex; justify-content:space-between;"><span>Service:</span> <strong id="rcptService"></strong></p>
+        <hr style="border-top:1px dashed #9ca3af; margin:15px 0;">
+        <h3 style="display:flex; justify-content:space-between; color:#0ea5e9;">TOTAL: <span id="rcptTotal"></span></h3>
+      </div>
+      <div style="text-align:center; margin-top:25px; display:flex; gap:10px;">
+        <button class="vior-btn vior-btn-accent" onclick="window.print()" style="flex:1;">Print</button>
+        <button class="vior-btn" onclick="document.getElementById('payModal').classList.remove('open')" style="flex:1;">Close</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="/app.js"></script>
+<script>
+let TOKEN = localStorage.getItem('insta_token') || '';
+const authHeaders = { 'Authorization': `Bearer ${TOKEN}`, 'Content-Type': 'application/json' };
+let CURRENT_JOB = null;
+
+function showAdminLogin() {
+  document.getElementById('adminLogin').classList.add('open');
+  document.getElementById('adminPassword').focus();
+}
+
+document.getElementById('adminLoginForm').addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const error = document.getElementById('adminLoginError');
+  error.textContent = '';
+  try {
+    const response = await fetch('/api/admin/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ password: document.getElementById('adminPassword').value })
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || 'Sign in failed.');
+    TOKEN = data.token;
+    localStorage.setItem('insta_token', TOKEN);
+    authHeaders.Authorization = `Bearer ${TOKEN}`;
+    document.getElementById('adminLogin').classList.remove('open');
+    document.getElementById('adminPassword').value = '';
+    loadLiveQueue();
+    loadDashboardStats();
+  } catch (err) {
+    error.textContent = err.message;
+  }
+});
+
+function nav(view, el) {
+  document.querySelectorAll('.menu-item').forEach(m => m.classList.remove('active'));
+  if(el) el.classList.add('active');
+  document.querySelectorAll('.main-content > div').forEach(d => d.style.display = 'none');
+  document.getElementById(`view-${view}`).style.display = 'block';
+  document.getElementById('pageTitle').innerText = el ? el.innerText.trim() : 'Dashboard & Queue';
+
+  if (view === 'dashboard') { loadLiveQueue(); loadDashboardStats(); }
+  if (view === 'history') searchHistory();
+  if (view === 'cleaning') loadCleaning();
+  if (view === 'kitchen') loadKitchenOrders();
+  if (view === 'water') loadWater();
+  if (view === 'finance') loadExpenses();
+  if (view === 'services') loadServices();
+  if (view === 'recipes') loadRecipes();
+  if (view === 'stories') loadAdminStories();
+  if (view === 'lab') loadCampaigns();
+  if (view === 'staff') loadStaffAndPayouts();
+}
+
+// Fast Loading & Error Communication for Queue
+async function loadLiveQueue() {
+  const tbody = document.getElementById('queueBody');
+  const errorBox = document.getElementById('queueError');
+  errorBox.style.display = 'none';
+  tbody.innerHTML = `<tr><td colspan="7"><div class="loader"></div><p style="text-align:center;">Fetching vehicles...</p></td></tr>`;
+
+  try {
+    const [res, staffResponse] = await Promise.all([
+      fetch('/api/admin/carwash/jobs', { headers: authHeaders }),
+      fetch('/api/admin/staff', { headers: authHeaders })
+    ]);
+    if (res.status === 401 || staffResponse.status === 401) {
+      localStorage.removeItem('insta_token');
+      TOKEN = '';
+      authHeaders.Authorization = '';
+      showAdminLogin();
+      throw new Error('Please sign in again.');
+    }
+    if (!res.ok || !staffResponse.ok) throw new Error('Server error');
+    const jobs = await res.json();
+    const staff = await staffResponse.json();
+    const activeStaff = staff.filter(member => member.active);
+    
+    if (jobs.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; padding:40px;">No vehicles in the queue today.</td></tr>`;
+      return;
+    }
+    tbody.innerHTML = jobs.map(j => `
+      <tr>
+        <td><strong>${escapeHtml(j.ticket_number)}</strong><br><small>${escapeHtml(j.tracking_code)}</small></td>
+        <td><strong>${escapeHtml(j.plate)}</strong><br><small>${escapeHtml(j.car_make)}</small></td>
+        <td>${escapeHtml(j.service_name)}<br><strong style="color:#0ea5e9;">KES ${escapeHtml(j.amount)}</strong></td>
+        <td><select class="vior-input" data-assignment-type="carwash" data-assignment-id="${Number(j.id)}" style="min-width:150px; margin:0;">
+          <option value="">Unassigned</option>
+          ${activeStaff.map(member => `<option value="${Number(member.id)}" ${Number(member.id) === Number(j.staff_id) ? 'selected' : ''}>${escapeHtml(member.name)}</option>`).join('')}
+        </select></td>
+        <td><span class="badge badge-${escapeHtml(j.status)}">${escapeHtml(j.status)}</span></td>
+        <td><span class="badge badge-${escapeHtml(j.payment_status)}">${escapeHtml(j.payment_status)}</span></td>
+        <td>
+          ${j.status !== 'COMPLETED' ? `<button class="vior-btn" style="padding:6px 12px; background:#f59e0b; margin-bottom:5px; width:100%;" onclick="markComplete(${Number(j.id)})">Complete</button>` : ''}
+          ${j.payment_status !== 'PAID' ? `<button class="vior-btn" style="padding:6px 12px; background:#10b981; width:100%;" data-pay-id="${Number(j.id)}" data-pay-amount="${escapeHtml(j.amount)}" data-pay-plate="${escapeHtml(j.plate)}" data-pay-service="${escapeHtml(j.service_name)}" data-pay-ticket="${escapeHtml(j.ticket_number)}">Pay</button>` : ''}
+        </td>
+      </tr>
+    `).join('');
+    tbody.querySelectorAll('[data-pay-id]').forEach(button => {
+      button.addEventListener('click', () => openPay(
+        Number(button.dataset.payId),
+        Number(button.dataset.payAmount),
+        button.dataset.payPlate,
+        button.dataset.payService,
+        button.dataset.payTicket
+      ));
+    });
+    wireAssignmentSelects(tbody);
+  } catch (err) {
+    errorBox.style.display = 'block';
+    errorBox.innerHTML = `<strong>Connection Error:</strong> Could not load the queue. Please check if your server is running.`;
+    tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; color:#ef4444;">Failed to load data.</td></tr>`;
+  }
+}
+
+async function loadDashboardStats() {
+  try {
+    const res = await fetch('/api/admin/dashboard', { headers: authHeaders });
+    const data = await res.json();
+    document.getElementById('statRevenue').innerText = Number(data.totalRevenue).toLocaleString();
+    document.getElementById('statExpenses').innerText = Number(data.totalExpenses).toLocaleString();
+    document.getElementById('statProfit').innerText = Number(data.netProfit).toLocaleString();
+    document.getElementById('statOutstanding').innerText = Number(data.outstandingPayments).toLocaleString();
+  } catch (err) {}
+}
+
+async function markComplete(id) {
+  await fetch(`/api/admin/carwash/jobs/${id}`, { method: 'PATCH', headers: authHeaders, body: JSON.stringify({ status: 'COMPLETED' }) });
+  loadLiveQueue();
+}
+
+function openPay(id, amount, plate, service, ticket) {
+  CURRENT_JOB = { id, amount, plate, service, ticket };
+  document.getElementById('payDue').innerText = `KES ${amount}`;
+  document.getElementById('payAmount').value = amount;
+  document.getElementById('payReference').value = '';
+  document.getElementById('paymentFormView').style.display = 'block';
+  document.getElementById('receiptView').style.display = 'none';
+  document.getElementById('payModal').classList.add('open');
+}
+
+async function processPayment() {
+  const amt = document.getElementById('payAmount').value;
+  const method = document.getElementById('payMethod').value;
+  const reference = document.getElementById('payReference').value.trim();
+  if (method === 'M-Pesa' && !reference) {
+    alert('Enter the M-Pesa receipt reference after verifying the payment.');
+    return;
+  }
+  const response = await fetch('/api/admin/carwash/pay', {
+    method: 'POST',
+    headers: authHeaders,
+    body: JSON.stringify({ job_id: CURRENT_JOB.id, amount: amt, method, reference })
+  });
+  const result = await response.json();
+  if (!response.ok) {
+    alert(result.error || 'Could not record payment.');
+    return;
+  }
+  
+  document.getElementById('paymentFormView').style.display = 'none';
+  document.getElementById('receiptView').style.display = 'block';
+  document.getElementById('rcptTicket').innerText = CURRENT_JOB.ticket;
+  document.getElementById('rcptPlate').innerText = CURRENT_JOB.plate;
+  document.getElementById('rcptService').innerText = CURRENT_JOB.service;
+  document.getElementById('rcptTotal').innerText = `KES ${amt}`;
+  
+  loadLiveQueue(); loadDashboardStats();
+}
+
+async function searchHistory() {
+  const plate = document.getElementById('searchPlate').value;
+  const date = document.getElementById('searchDate').value;
+  const res = await fetch(`/api/admin/carwash/history?plate=${encodeURIComponent(plate)}&date=${encodeURIComponent(date)}`, { headers: authHeaders });
+  const jobs = await res.json();
+  document.querySelector('#historyTable tbody').innerHTML = jobs.map(j => `<tr>
+    <td>${new Date(j.created_at).toLocaleString()}</td><td>${escapeHtml(j.ticket_number)}</td><td><strong>${escapeHtml(j.plate)}</strong></td>
+    <td>${escapeHtml(j.service_name)}</td><td>KES ${escapeHtml(j.amount)}</td><td><span class="badge badge-${escapeHtml(j.payment_status)}">${escapeHtml(j.payment_status)}</span></td>
+  </tr>`).join('') || `<tr><td colspan="6" style="text-align:center;">No records found.</td></tr>`;
+}
+
+async function loadCleaning() {
+  const [res, staffResponse] = await Promise.all([
+    fetch('/api/admin/bookings', { headers: authHeaders }),
+    fetch('/api/admin/staff', { headers: authHeaders })
+  ]);
+  if (!res.ok || !staffResponse.ok) throw new Error('Could not load bookings or staff.');
+  const rows = await res.json();
+  const staff = (await staffResponse.json()).filter(member => member.active);
+  document.querySelector('#cleaningTable tbody').innerHTML = rows.map(r => `<tr>
+    <td>${escapeHtml(r.customer_name)}</td><td>${escapeHtml(r.service)}</td><td>${escapeHtml(r.staff_name || '-')}</td>
+    <td><span class="badge badge-${escapeHtml(r.status)}">${escapeHtml(r.status)}</span></td>
+    <td><span class="badge badge-${escapeHtml(r.payment_status)}">${escapeHtml(r.payment_status)}</span></td>
+    <td>KES ${escapeHtml(r.estimate)}</td>
+    <td><select class="vior-input" data-assignment-type="cleaning" data-assignment-id="${Number(r.id)}" style="min-width:150px; margin:0;">
+      <option value="">Unassigned</option>
+      ${staff.map(member => `<option value="${Number(member.id)}" ${Number(member.id) === Number(r.staff_id) ? 'selected' : ''}>${escapeHtml(member.name)}</option>`).join('')}
+    </select></td>
+  </tr>`).join('');
+  wireAssignmentSelects(document.querySelector('#cleaningTable tbody'));
+}
+
+function wireAssignmentSelects(container) {
+  container.querySelectorAll('[data-assignment-type]').forEach(select => {
+    select.addEventListener('change', async () => {
+      select.disabled = true;
+      try {
+        const response = await fetch(`/api/admin/assignments/${select.dataset.assignmentType}/${select.dataset.assignmentId}`, {
+          method: 'PATCH',
+          headers: authHeaders,
+          body: JSON.stringify({ staff_id: select.value || null })
+        });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || 'Could not assign this job.');
+        if (select.dataset.assignmentType === 'carwash') loadLiveQueue();
+        else loadCleaning();
+      } catch (error) {
+        alert(error.message);
+        select.disabled = false;
+      }
+    });
+  });
+}
+
+async function loadKitchenOrders() {
+  const res = await fetch('/api/admin/orders', { headers: authHeaders });
+  const rows = await res.json();
+  document.querySelector('#kitchenOrdersTable tbody').innerHTML = rows.map(r => `<tr>
+    <td>#${Number(r.id)}</td><td>${escapeHtml(r.customer_name)}</td><td>${escapeHtml(r.phone)}</td>
+    <td>${r.items.map(i=>`${escapeHtml(i.quantity)}x ${escapeHtml(i.recipe_name)}`).join('<br>')}</td>
+    <td>KES ${escapeHtml(r.total)}</td><td><span class="badge badge-${escapeHtml(r.status)}">${escapeHtml(r.status)}</span></td>
+  </tr>`).join('');
+}
+
+async function loadWater() {
+  const res = await fetch('/api/admin/water', { headers: authHeaders });
+  const rows = await res.json();
+  document.querySelector('#waterTable tbody').innerHTML = rows.map(r => `<tr>
+    <td>${escapeHtml(r.customer_name)}</td><td>${escapeHtml(r.phone)}</td><td>${escapeHtml(r.address)}</td><td>${escapeHtml(r.quantity)}</td><td>KES ${escapeHtml(r.total)}</td>
+  </tr>`).join('');
+}
+
+async function loadExpenses() {
+  const res = await fetch('/api/admin/expenses', { headers: authHeaders });
+  const rows = await res.json();
+  document.querySelector('#expensesTable tbody').innerHTML = rows.map(r => `<tr>
+    <td>${new Date(r.created_at).toLocaleDateString()}</td><td>${escapeHtml(r.type)}</td><td>${escapeHtml(r.item_name)}</td><td>KES ${escapeHtml(r.amount)}</td>
+  </tr>`).join('');
+}
+document.getElementById('expenseForm').onsubmit = async (e) => {
+  e.preventDefault();
+  await fetch('/api/admin/expenses', { method: 'POST', headers: authHeaders, body: JSON.stringify(Object.fromEntries(new FormData(e.target))) });
+  e.target.reset(); loadExpenses(); loadDashboardStats();
+};
+
+async function loadServices() {
+  const res = await fetch('/api/carwash/services');
+  const rows = await res.json();
+  document.querySelector('#servicesTable tbody').innerHTML = rows.map(s => `<tr>
+    <td>${safeMediaUrl(s.image_url) ? `<img src="${safeMediaUrl(s.image_url)}" style="height:40px; border-radius:4px;" alt="">` : ''}</td>
+    <td>${escapeHtml(s.name)}</td><td>KES ${escapeHtml(s.price)}</td><td>KES ${escapeHtml(s.commission)}</td>
+    <td><button class="vior-btn" style="padding:5px 10px; background:#ef4444;" onclick="deleteService(${Number(s.id)})">Delete</button></td>
+  </tr>`).join('');
+}
+async function deleteService(id) {
+  if(confirm('Delete this service?')) {
+    await fetch(`/api/admin/carwash/services/${id}`, { method: 'DELETE', headers: authHeaders });
+    loadServices();
+  }
+}
+document.getElementById('serviceForm').onsubmit = async (e) => {
+  e.preventDefault();
+  await fetch('/api/admin/carwash/services', { method: 'POST', headers: authHeaders, body: JSON.stringify(Object.fromEntries(new FormData(e.target))) });
+  e.target.reset(); loadServices();
+};
+
+async function loadRecipes() {
+  const res = await fetch('/api/admin/recipes', { headers: authHeaders });
+  const rows = await res.json();
+  document.querySelector('#recipesTable tbody').innerHTML = rows.map(r => `<tr>
+    <td>${safeMediaUrl(r.video_url) ? `<video src="${safeMediaUrl(r.video_url)}" style="height:40px; max-width:80px;" controls></video>` : safeMediaUrl(r.photo_url) ? `<img src="${safeMediaUrl(r.photo_url)}" style="height:40px;" alt="">` : '-'}</td>
+    <td>${escapeHtml(r.name)}</td><td>KES ${escapeHtml(r.price)}</td>
+    <td><button class="vior-btn" style="padding:5px 10px; background:#ef4444;" onclick="deleteRecipe(${Number(r.id)})">Delete</button></td>
+  </tr>`).join('');
+}
+async function deleteRecipe(id) {
+  if(confirm('Delete recipe?')) {
+    await fetch(`/api/admin/recipes/${id}`, { method: 'DELETE', headers: authHeaders });
+    loadRecipes();
+  }
+}
+document.getElementById('recipeForm').onsubmit = async (e) => {
+  e.preventDefault();
+  await fetch('/api/admin/recipes', { method: 'POST', headers: { 'Authorization': `Bearer ${TOKEN}` }, body: new FormData(e.target) });
+  e.target.reset(); loadRecipes();
+};
+
+async function loadAdminStories() {
+  const res = await fetch('/api/admin/stories', { headers: authHeaders });
+  const rows = await res.json();
+  document.getElementById('storiesAdminList').innerHTML = rows.map(s => `
+    <div style="display:flex; gap:20px; padding:15px; border:1px solid #e5e7eb; border-radius:8px;">
+      <div style="width:150px;">${safeMediaUrl(s.media_url) ? `<img src="${safeMediaUrl(s.media_url)}" style="width:100%; border-radius:4px;" alt="">` : ''}</div>
+      <div style="flex:1;">
+        <h4 style="margin:0 0 5px 0;">${escapeHtml(s.title)}</h4>
+        <p style="color:#6b7280; font-size:0.9rem; margin-bottom:10px;">${escapeHtml(s.body)}</p>
+        <button class="vior-btn" style="padding:5px 10px; background:#ef4444; font-size:0.75rem;" onclick="deleteStory(${Number(s.id)})">Delete Story</button>
+      </div>
+    </div>
+  `).join('') || '<p>No stories published.</p>';
+}
+async function deleteStory(id) {
+  if(confirm('Delete this story?')) {
+    await fetch(`/api/admin/stories/${id}`, { method: 'DELETE', headers: authHeaders });
+    loadAdminStories();
+  }
+}
+document.getElementById('storyForm').onsubmit = async (e) => {
+  e.preventDefault();
+  await fetch('/api/admin/stories', { method: 'POST', headers: { 'Authorization': `Bearer ${TOKEN}` }, body: new FormData(e.target) });
+  e.target.reset(); loadAdminStories();
+};
+
+async function loadStaffAndPayouts() {
+  const res1 = await fetch('/api/admin/staff', { headers: authHeaders });
+  const staff = await res1.json();
+  document.querySelector('#staffTable tbody').innerHTML = staff.map(s => `<tr>
+    <td>${escapeHtml(s.name)}</td><td>${escapeHtml(s.role)}</td><td>${escapeHtml(s.phone)}</td>
+    <td>${escapeHtml(s.username || 'Not set')}</td><td>${s.active ? 'Active' : 'Disabled'}</td>
+    <td><button class="vior-btn" type="button" onclick="resetStaffCredentials(${Number(s.id)}, '${escapeHtml(s.username || '')}')">Set login / reset password</button>
+    <button class="vior-btn" type="button" style="background:${s.active ? '#b91c1c' : '#15803d'};" onclick="toggleStaffAccount(${Number(s.id)}, ${!s.active})">${s.active ? 'Disable' : 'Enable'}</button></td>
+  </tr>`).join('') || '<tr><td colspan="6" style="text-align:center;">No staff members yet.</td></tr>';
+
+  const res2 = await fetch('/api/admin/payouts', { headers: authHeaders });
+  const payouts = await res2.json();
+  document.querySelector('#payoutsTable tbody').innerHTML = payouts.map(p => `<tr>
+    <td>${escapeHtml(p.name)}</td><td>${escapeHtml(p.role)}</td><td>${escapeHtml(p.total_jobs)}</td><td><strong>KES ${Number(p.total_comm).toLocaleString()}</strong></td>
+    <td><span>External payout not configured</span></td>
+  </tr>`).join('') || '<tr><td colspan="5" style="text-align:center;">No paid jobs today.</td></tr>';
+}
+document.getElementById('staffForm').onsubmit = async (e) => {
+  e.preventDefault();
+  const response = await fetch('/api/admin/staff', { method: 'POST', headers: authHeaders, body: JSON.stringify(Object.fromEntries(new FormData(e.target))) });
+  const result = await response.json();
+  if (!response.ok) return alert(result.error || 'Could not create staff account.');
+  e.target.reset();
+  alert(`Share this one-time staff login securely. It will not be shown again.\n\nUsername: ${result.username}\nTemporary password: ${result.temporary_password}`);
+  loadStaffAndPayouts();
+};
+
+async function resetStaffCredentials(id, currentUsername) {
+  const username = prompt('Set the staff portal username. A new one-time password will be generated.', currentUsername);
+  if (username === null) return;
+  const response = await fetch(`/api/admin/staff/${id}/credentials`, {
+    method: 'POST',
+    headers: authHeaders,
+    body: JSON.stringify({ username })
+  });
+  const result = await response.json();
+  if (!response.ok) return alert(result.error || 'Could not reset staff password.');
+  alert(`Share this new password securely. The old password is now invalid.\n\nUsername: ${result.username}\nTemporary password: ${result.temporary_password}`);
+  loadStaffAndPayouts();
+}
+
+async function toggleStaffAccount(id, active) {
+  const response = await fetch(`/api/admin/staff/${id}/active`, {
+    method: 'PATCH',
+    headers: authHeaders,
+    body: JSON.stringify({ active })
+  });
+  const result = await response.json();
+  if (!response.ok) return alert(result.error || 'Could not update staff account.');
+  loadStaffAndPayouts();
+}
+
+document.getElementById('adminPasswordForm').addEventListener('submit', async event => {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const message = document.getElementById('adminPasswordMessage');
+  if (form.elements.new_password.value !== document.getElementById('confirmAdminPassword').value) {
+    message.textContent = 'The new passwords do not match.';
+    return;
+  }
+  const response = await fetch('/api/admin/password', {
+    method: 'POST',
+    headers: authHeaders,
+    body: JSON.stringify({
+      current_password: form.elements.current_password.value,
+      new_password: form.elements.new_password.value
+    })
+  });
+  const result = await response.json();
+  if (!response.ok) {
+    message.textContent = result.error || 'Could not change administrator password.';
+    return;
+  }
+  localStorage.removeItem('insta_token');
+  alert(result.message);
+  window.location.reload();
+});
+
+const escapeCampaignText = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => ({
+  '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+}[char]));
+
+async function loadCampaigns() {
+  const list = document.getElementById('campaignList');
+  list.textContent = 'Loading campaigns...';
+  try {
+    const response = await fetch('/api/admin/campaigns', { headers: authHeaders });
+    if (!response.ok) throw new Error('Could not load campaigns.');
+    const campaigns = await response.json();
+    if (!campaigns.length) {
+      list.textContent = 'No campaigns yet. Create one above.';
+      return;
+    }
+    list.innerHTML = campaigns.map(campaign => `
+      <article style="border-top:1px solid #e5e7eb; padding:16px 0;">
+        <strong>${escapeCampaignText(campaign.title)}</strong>
+        <span class="badge">${escapeCampaignText(campaign.kind)}</span>
+        <p>${escapeCampaignText(campaign.body)}</p>
+        <small>${campaign.active ? 'Published/scheduled' : 'Draft'}</small>
+        <div style="margin-top:10px;">
+          <button class="vior-btn" type="button" onclick="editCampaign(${Number(campaign.id)})">Edit</button>
+          <button class="vior-btn" type="button" style="background:#b91c1c;" onclick="deleteCampaign(${Number(campaign.id)})">Delete</button>
+        </div>
+      </article>
+    `).join('');
+  } catch (err) {
+    list.textContent = err.message;
+  }
+}
+
+function resetCampaignForm() {
+  const form = document.getElementById('campaignForm');
+  form.reset();
+  form.elements.id.value = '';
+  form.elements.active.checked = true;
+  document.getElementById('campaignMessage').textContent = '';
+}
+
+async function editCampaign(id) {
+  try {
+    const response = await fetch('/api/admin/campaigns', { headers: authHeaders });
+    if (!response.ok) throw new Error('Could not load campaigns.');
+    const campaigns = await response.json();
+    const campaign = campaigns.find(item => item.id === id);
+    if (!campaign) throw new Error('Campaign not found.');
+    const form = document.getElementById('campaignForm');
+    form.elements.id.value = campaign.id;
+    form.elements.kind.value = campaign.kind;
+    form.elements.title.value = campaign.title;
+    form.elements.body.value = campaign.body;
+    form.elements.image_url.value = campaign.image_url;
+    form.elements.starts_at.value = campaign.starts_at ? campaign.starts_at.replace(' ', 'T').slice(0, 16) : '';
+    form.elements.ends_at.value = campaign.ends_at ? campaign.ends_at.replace(' ', 'T').slice(0, 16) : '';
+    form.elements.active.checked = Boolean(campaign.active);
+    form.elements.permission_confirmed.checked = Boolean(campaign.permission_confirmed);
+    form.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  } catch (err) {
+    document.getElementById('campaignMessage').textContent = err.message;
+  }
+}
+
+async function deleteCampaign(id) {
+  if (!confirm('Delete this campaign?')) return;
+  try {
+    const response = await fetch(`/api/admin/campaigns/${id}`, { method: 'DELETE', headers: authHeaders });
+    if (!response.ok) throw new Error('Could not delete campaign.');
+    await loadCampaigns();
+  } catch (err) {
+    document.getElementById('campaignMessage').textContent = err.message;
+  }
+}
+
+document.getElementById('campaignForm').addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const form = event.target;
+  const data = Object.fromEntries(new FormData(form));
+  data.active = form.elements.active.checked;
+  data.permission_confirmed = form.elements.permission_confirmed.checked;
+  data.starts_at = data.starts_at || null;
+  data.ends_at = data.ends_at || null;
+  const id = form.elements.id.value;
+  try {
+    const response = await fetch(id ? `/api/admin/campaigns/${id}` : '/api/admin/campaigns', {
+      method: id ? 'PATCH' : 'POST',
+      headers: authHeaders,
+      body: JSON.stringify(data)
+    });
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.error || 'Could not save campaign.');
+    resetCampaignForm();
+    document.getElementById('campaignMessage').textContent = 'Campaign saved.';
+    await loadCampaigns();
+  } catch (err) {
+    document.getElementById('campaignMessage').textContent = err.message;
+  }
+});
+
+function logout() { localStorage.removeItem('insta_token'); window.location.reload(); }
+
+// Start Loading immediately
+if (TOKEN) {
+  loadLiveQueue();
+  loadDashboardStats();
+} else {
+  showAdminLogin();
+}
+</script>
+</body>
+</html>

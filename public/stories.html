@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Moments & Stories | Insta</title>
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
+    .story-feed { max-width: 800px; margin: 0 auto; }
+    
+    .story-card { 
+      background: #fff; 
+      border-radius: 12px; 
+      overflow: hidden; 
+      margin-bottom: 40px; 
+      box-shadow: 0 4px 15px rgba(0,0,0,0.05); 
+      border: 1px solid #e2e8f0;
+    }
+    
+    .story-header { padding: 20px; display: flex; align-items: center; gap: 15px; }
+    .story-avatar { width: 45px; height: 45px; border-radius: 50%; background: var(--primary); color: #fff; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 1.2rem; }
+    .story-meta h4 { margin: 0; color: var(--primary); font-size: 1.1rem; }
+    .story-meta p { margin: 0; color: #64748b; font-size: 0.85rem; }
+    
+    .story-media { width: 100%; max-height: 500px; object-fit: cover; background: #f1f5f9; display: block; }
+    
+    .story-content { padding: 25px; }
+    .story-content h3 { color: var(--primary); margin-bottom: 10px; font-size: 1.3rem; }
+    .story-content p { color: #475569; font-size: 1rem; line-height: 1.6; }
+    
+    .story-actions { padding: 15px 25px; border-top: 1px solid #e2e8f0; display: flex; gap: 20px; background: #f8fafc; }
+    .action-btn { background: none; border: none; cursor: pointer; font-weight: 600; color: #64748b; display: flex; align-items: center; gap: 8px; font-size: 0.95rem; transition: 0.2s; }
+    .action-btn:hover { color: var(--accent); }
+    .action-btn.liked { color: #ef4444; }
+    
+    .comments-section { padding: 20px 25px; background: #fff; border-top: 1px solid #e2e8f0; display: none; }
+    .comment-item { margin-bottom: 12px; font-size: 0.9rem; }
+    .comment-item strong { color: var(--primary); }
+    .comment-input-group { display: flex; gap: 10px; margin-top: 15px; }
+    .comment-input-group input { margin: 0; }
+  </style>
+</head>
+<body>
+<header>
+  <div class="nav">
+    <div class="brand"><a href="/index.html" style="color:inherit; text-decoration:none;">Insta<span>.</span></a></div>
+    <div class="nav-links">
+      <a href="/about.html">About</a>
+      <a href="/index.html">Home</a>
+      <a href="/carwash.html">Car Wash</a>
+      <a href="/cleaning.html">Cleaning</a>
+      <a href="/kitchen.html">Kitchen</a>
+      <a href="/stories.html" style="color:var(--accent);">Stories</a>
+      <a href="/absurdity-lab.html">Absurdity Lab</a>
+    </div>
+    <a href="https://wa.me/254726507488" class="btn"><i class="fa-brands fa-whatsapp"></i> WhatsApp</a>
+  </div>
+</header>
+
+<section class="hero" style="height: 25vh; min-height: 200px;">
+  <div class="hero-content">
+    <h1>Moments & Experiences</h1>
+    <p>See the real impact of our work.</p>
+  </div>
+</section>
+
+<section class="section">
+  <div class="story-feed" id="storyFeed">
+    <!-- Stories will load here via JS -->
+    <p style="text-align:center; color:#64748b;">Loading stories...</p>
+  </div>
+</section>
+
+<script src="/app.js"></script>
+<script>
+// Generate a random pseudo-user ID for this session to track likes
+if (!localStorage.getItem('insta_user_phone')) {
+  localStorage.setItem('insta_user_phone', 'guest_' + Math.floor(Math.random() * 10000));
+}
+const USER_PHONE = localStorage.getItem('insta_user_phone');
+
+async function loadStories() {
+  try {
+    const stories = await api('/api/stories');
+    
+    if (!stories.length) {
+      document.getElementById('storyFeed').innerHTML = '<p style="text-align:center;">No stories published yet. Check back soon!</p>';
+      return;
+    }
+
+    document.getElementById('storyFeed').innerHTML = stories.map(s => {
+      const dateStr = new Date(s.published_at).toLocaleDateString('en-KE', { day: 'numeric', month: 'short', year: 'numeric' });
+      
+      // Determine if media is a video or image based on extension
+      const mediaUrl = safeMediaUrl(s.media_url);
+      const isVideo = mediaUrl && (mediaUrl.match(/\.(mp4|webm|ogg|mov)$/i) || mediaUrl.includes('video'));
+      
+      const mediaHtml = mediaUrl
+        ? (isVideo 
+            ? `<video src="${mediaUrl}" class="story-media" controls preload="metadata"></video>`
+            : `<img src="${mediaUrl}" class="story-media" alt="${escapeHtml(s.title)}">`)
+        : '';
+
+      return `
+        <div class="story-card" id="story-${Number(s.id)}">
+          <div class="story-header">
+            <div class="story-avatar">I</div>
+            <div class="story-meta">
+              <h4>Insta Carpet Cleaners</h4>
+              <p>${dateStr} · ${escapeHtml(String(s.sector || '').toUpperCase())}</p>
+            </div>
+          </div>
+          
+          ${mediaHtml}
+          
+          <div class="story-content">
+            <h3>${escapeHtml(s.title)}</h3>
+            <p>${escapeHtml(s.body)}</p>
+          </div>
+          
+          <div class="story-actions">
+            <button class="action-btn ${s.user_liked ? 'liked' : ''}" onclick="toggleLike(${Number(s.id)}, this)">
+              <i class="fa-${s.user_liked ? 'solid' : 'regular'} fa-heart"></i> 
+              <span>${escapeHtml(s.likes)} Likes</span>
+            </button>
+            <button class="action-btn" onclick="toggleComments(${Number(s.id)})">
+              <i class="fa-regular fa-comment"></i> 
+              <span>${escapeHtml(s.comments.length)} Comments</span>
+            </button>
+            <button class="action-btn" data-share-title="${escapeHtml(s.title)}" onclick="shareStory(this.dataset.shareTitle)">
+              <i class="fa-solid fa-share-nodes"></i> Share
+            </button>
+          </div>
+          
+          <div class="comments-section" id="comments-${Number(s.id)}">
+            <div id="comments-list-${Number(s.id)}">
+              ${s.comments.map(c => `
+                <div class="comment-item">
+                  <strong>${escapeHtml(c.customer_name)}:</strong> ${escapeHtml(c.text)}
+                </div>
+              `).join('')}
+            </div>
+            <div class="comment-input-group">
+              <input type="text" id="comment-input-${Number(s.id)}" placeholder="Write a comment..." onkeypress="if(event.key==='Enter') postComment(${Number(s.id)})">
+              <button class="btn btn-sm" onclick="postComment(${Number(s.id)})">Post</button>
+            </div>
+          </div>
+        </div>
+      `;
+    }).join('');
+
+  } catch (err) {
+    console.error(err);
+    document.getElementById('storyFeed').innerHTML = '<p style="text-align:center; color:red;">Failed to load stories.</p>';
+  }
+}
+
+async function toggleLike(id, btn) {
+  try {
+    const res = await api(`/api/stories/${id}/like`, { 
+      method: 'POST', 
+      body: JSON.stringify({ user_phone: USER_PHONE }) 
+    });
+    
+    // Reload to update counts accurately
+    loadStories(); 
+  } catch (err) {
+    alert('Could not process like.');
+  }
+}
+
+function toggleComments(id) {
+  const section = document.getElementById(`comments-${id}`);
+  section.style.display = section.style.display === 'none' || !section.style.display ? 'block' : 'none';
+}
+
+async function postComment(id) {
+  const input = document.getElementById(`comment-input-${id}`);
+  const text = input.value.trim();
+  if (!text) return;
+
+  const name = prompt("Enter your name to post the comment:") || "Guest";
+
+  try {
+    await api(`/api/stories/${id}/comment`, {
+      method: 'POST',
+      body: JSON.stringify({ customer_name: name, text: text })
+    });
+    input.value = '';
+    loadStories(); // Reload to show the new comment
+  } catch (err) {
+    alert('Failed to post comment.');
+  }
+}
+
+function shareStory(title) {
+  if (navigator.share) {
+    navigator.share({
+      title: 'Insta Carpet Cleaners',
+      text: 'Check out this moment: ' + title,
+      url: window.location.href
+    }).catch(console.error);
+  } else {
+    alert('Copy this link to share: ' + window.location.href);
+  }
+}
+
+// Initialize
+loadStories();
+</script>
+</body>
+</html>

@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Insta Kitchen | Fresh Meals Delivered</title>
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
+    .menu-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 25px; }
+    .menu-card { background: #fff; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 6px rgba(0,0,0,0.05); transition: 0.3s; }
+    .menu-card:hover { transform: translateY(-5px); box-shadow: 0 10px 15px rgba(0,0,0,0.1); }
+    .menu-img { width: 100%; height: 200px; object-fit: cover; }
+    .menu-body { padding: 20px; }
+    .menu-title { font-size: 1.2rem; font-weight: 700; color: var(--primary); margin-bottom: 5px; }
+    .menu-desc { font-size: 0.9rem; color: #64748b; margin-bottom: 15px; height: 40px; overflow: hidden; }
+    .menu-footer { display: flex; justify-content: space-between; align-items: center; }
+    .menu-price { font-size: 1.2rem; font-weight: 800; color: var(--accent); }
+    
+    /* Floating Cart */
+    .cart-panel { position: fixed; top: 0; right: -400px; width: 400px; height: 100vh; background: #fff; box-shadow: -5px 0 15px rgba(0,0,0,0.1); z-index: 1000; transition: right 0.3s ease; display: flex; flex-direction: column; }
+    .cart-panel.open { right: 0; }
+    .cart-header { padding: 20px; background: var(--primary); color: #fff; display: flex; justify-content: space-between; align-items: center; }
+    .cart-body { flex: 1; overflow-y: auto; padding: 20px; }
+    .cart-item { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #e2e8f0; padding: 15px 0; }
+    .cart-footer { padding: 20px; border-top: 1px solid #e2e8f0; background: #f8fafc; }
+    .cart-toggle { position: fixed; bottom: 30px; right: 30px; background: var(--accent); color: #fff; width: 60px; height: 60px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 1.5rem; cursor: pointer; box-shadow: 0 4px 10px rgba(14,165,233,0.4); z-index: 999; border: none; }
+    .cart-badge { position: absolute; top: -5px; right: -5px; background: #ef4444; color: #fff; border-radius: 50%; width: 24px; height: 24px; display: flex; align-items: center; justify-content: center; font-size: 0.8rem; font-weight: bold; }
+  </style>
+</head>
+<body>
+<header>
+  <div class="nav">
+    <div class="brand"><a href="/index.html" style="color:inherit; text-decoration:none;">Insta<span>.</span></a></div>
+    <div class="nav-links">
+      <a href="/index.html">Home</a>
+      <a href="/kitchen.html" style="color:var(--accent);">Kitchen</a>
+      <a href="/carwash.html">Car Wash</a>
+      <a href="/cleaning.html">Cleaning</a>
+      <a href="/about.html">About</a>
+      <a href="/absurdity-lab.html">Absurdity Lab</a>
+    </div>
+    <a href="https://wa.me/254726507488" class="btn"><i class="fa-brands fa-whatsapp"></i> WhatsApp Us</a>
+  </div>
+</header>
+
+<section class="hero" style="height: 30vh; min-height: 250px; background: linear-gradient(rgba(15,23,42,0.8), rgba(15,23,42,0.8)), url('https://images.unsplash.com/photo-1504674900247-0877df9cc836?q=80&w=1920') center/cover;">
+  <div class="hero-content">
+    <h1 style="font-size: 3rem;">Insta Kitchen</h1>
+    <p>Fresh, hot meals cooked daily by our professional chefs.</p>
+  </div>
+</section>
+
+<section class="section">
+  <div class="menu-grid" id="menuGrid">
+    <!-- Menu items loaded via JS -->
+    <p style="text-align:center; width:100%; color:#64748b;">Loading menu...</p>
+  </div>
+</section>
+
+<!-- CART TOGGLE BUTTON -->
+<button class="cart-toggle" onclick="toggleCart()">
+  <i class="fa-solid fa-cart-shopping"></i>
+  <div class="cart-badge" id="cartBadge">0</div>
+</button>
+
+<!-- SLIDE-OUT CART PANEL -->
+<div class="cart-panel" id="cartPanel">
+  <div class="cart-header">
+    <h3 style="margin:0;"><i class="fa-solid fa-cart-shopping"></i> Your Order</h3>
+    <button onclick="toggleCart()" style="background:none; border:none; color:#fff; font-size:1.5rem; cursor:pointer;">&times;</button>
+  </div>
+  <div class="cart-body" id="cartItems">
+    <p style="text-align:center; color:#64748b;">Your cart is empty.</p>
+  </div>
+  <div class="cart-footer">
+    <div style="display:flex; justify-content:space-between; margin-bottom:15px; font-size:1.2rem; font-weight:bold;">
+      <span>Total:</span>
+      <span id="cartTotal" style="color:var(--accent);">KES 0</span>
+    </div>
+    <form id="checkoutForm">
+      <input name="customer_name" placeholder="Your Name" required style="margin-bottom:10px;">
+      <input name="phone" placeholder="Phone Number (2547...)" type="tel" required style="margin-bottom:10px;">
+      <textarea name="address" placeholder="Delivery Address" required style="margin-bottom:15px; resize:none; height:60px;"></textarea>
+      <button type="submit" class="btn" style="width:100%; background:#10b981;"><i class="fa-solid fa-motorcycle"></i> Place Order</button>
+    </form>
+  </div>
+</div>
+
+<script src="/app.js"></script>
+<script>
+let MENU = [];
+let CART = JSON.parse(localStorage.getItem('insta_kitchen_cart') || '{}');
+
+// Load Menu
+(async () => {
+  try {
+    MENU = await api('/api/menu');
+    renderMenu();
+    updateCartUI();
+  } catch (err) { console.error("Error loading menu", err); }
+})();
+
+function renderMenu() {
+  if(!MENU.length) {
+    document.getElementById('menuGrid').innerHTML = '<p style="text-align:center; width:100%;">No meals available right now.</p>';
+    return;
+  }
+
+  document.getElementById('menuGrid').innerHTML = MENU.map(m => {
+    const videoUrl = safeMediaUrl(m.video_url);
+    const photoUrl = safeMediaUrl(m.photo_url);
+    return `
+      <div class="menu-card">
+        ${videoUrl
+          ? `<video src="${videoUrl}" class="menu-img" controls preload="metadata" aria-label="${escapeHtml(m.name)}"></video>`
+          : photoUrl
+            ? `<img src="${photoUrl}" class="menu-img" alt="${escapeHtml(m.name)}">`
+            : `<div class="menu-img" style="display:flex; align-items:center; justify-content:center; background:#e2e8f0; color:#94a3b8; font-size:3rem;"><i class="fa-solid fa-utensils"></i></div>`}
+        <div class="menu-body">
+          <div class="menu-title">${escapeHtml(m.name)}</div>
+          <div class="menu-desc">${escapeHtml(m.description || 'Delicious meal prepared fresh.')}</div>
+          <div class="menu-footer">
+            <div class="menu-price">KES ${escapeHtml(m.price)}</div>
+            <button class="btn btn-sm" onclick="addToCart(${Number(m.id)})"><i class="fa-solid fa-plus"></i> Add</button>
+          </div>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function addToCart(id) {
+  CART[id] = (CART[id] || 0) + 1;
+  saveCart();
+  updateCartUI();
+  // Pop animation on button
+  document.getElementById('cartBadge').style.transform = 'scale(1.5)';
+  setTimeout(() => document.getElementById('cartBadge').style.transform = 'scale(1)', 200);
+}
+
+function removeFromCart(id) {
+  if (CART[id] > 1) {
+    CART[id]--;
+  } else {
+    delete CART[id];
+  }
+  saveCart();
+  updateCartUI();
+}
+
+function saveCart() {
+  localStorage.setItem('insta_kitchen_cart', JSON.stringify(CART));
+}
+
+function updateCartUI() {
+  const totalItems = Object.values(CART).reduce((a, b) => a + b, 0);
+  document.getElementById('cartBadge').innerText = totalItems;
+  
+  let totalPrice = 0;
+  const itemsHtml = Object.entries(CART).map(([id, qty]) => {
+    const meal = MENU.find(m => m.id === parseInt(id));
+    if (!meal) return '';
+    
+    const quantity = Number(qty);
+    if (!Number.isSafeInteger(quantity) || quantity < 1) return '';
+    totalPrice += Number(meal.price) * quantity;
+    
+    return `
+      <div class="cart-item">
+        <div>
+          <strong style="color:var(--primary);">${escapeHtml(meal.name)}</strong><br>
+          <small style="color:#64748b;">KES ${escapeHtml(meal.price)} x ${quantity}</small>
+        </div>
+        <div style="display:flex; align-items:center; gap:10px;">
+          <button onclick="removeFromCart(${meal.id})" style="background:#fee2e2; color:#ef4444; border:none; width:28px; height:28px; border-radius:4px; cursor:pointer;">-</button>
+          <span style="font-weight:bold;">${quantity}</span>
+          <button onclick="addToCart(${meal.id})" style="background:#dcfce7; color:#10b981; border:none; width:28px; height:28px; border-radius:4px; cursor:pointer;">+</button>
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  if (!itemsHtml) {
+    document.getElementById('cartItems').innerHTML = '<p style="text-align:center; color:#64748b;">Your cart is empty.</p>';
+    document.getElementById('cartTotal').innerText = 'KES 0';
+  } else {
+    document.getElementById('cartItems').innerHTML = itemsHtml;
+    document.getElementById('cartTotal').innerText = `KES ${totalPrice.toLocaleString()}`;
+  }
+}
+
+function toggleCart() {
+  document.getElementById('cartPanel').classList.toggle('open');
+}
+
+// Checkout
+document.getElementById('checkoutForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  
+  const items = Object.entries(CART).map(([id, quantity]) => ({
+    recipe_id: parseInt(id),
+    quantity: quantity
+  }));
+
+  if (items.length === 0) {
+    alert("Your cart is empty!");
+    return;
+  }
+
+  const form = e.target;
+  const btn = form.querySelector('button');
+  btn.innerText = 'Placing Order...'; btn.disabled = true;
+
+  const data = {
+    customer_name: form.customer_name.value,
+    phone: form.phone.value,
+    address: form.address.value,
+    items: items
+  };
+
+  try {
+    const res = await api('/api/orders', { method: 'POST', body: JSON.stringify(data) });
+    
+    alert(`✅ Order Placed Successfully!\nTotal: KES ${res.total}\nWe will call you shortly for delivery.`);
+    
+    // Clear cart
+    CART = {};
+    saveCart();
+    updateCartUI();
+    form.reset();
+    toggleCart();
+    
+  } catch (err) {
+    alert(`❌ Order Failed: ${err.message}`);
+  } finally {
+    btn.innerText = 'Place Order'; btn.disabled = false;
+  }
+});
+</script>
+</body>
+</html>

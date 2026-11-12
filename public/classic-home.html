@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Insta Carpet Cleaners | Nairobi</title>
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
+    /* 1. TWINKLING LOGO & CLEANING EQUIPMENT */
+    .twinkle-brand {
+      font-weight: 800;
+      font-size: 1.6rem;
+      color: var(--primary);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      position: relative;
+    }
+    .twinkle-brand span { color: var(--accent); }
+    
+    .twinkle-brand i {
+      color: var(--gold);
+      font-size: 1.2rem;
+      animation: twinkle 2s infinite alternate;
+    }
+    .twinkle-brand i:nth-child(2) { animation-delay: 0.5s; }
+    .twinkle-brand i:nth-child(3) { animation-delay: 1s; }
+    
+    @keyframes twinkle {
+      0% { opacity: 0.3; transform: scale(0.8) rotate(-10deg); }
+      100% { opacity: 1; transform: scale(1.2) rotate(10deg); filter: drop-shadow(0 0 5px var(--gold)); }
+    }
+
+    /* 2. 5-SECOND BACKGROUND SLIDESHOW */
+    .hero-slideshow {
+      height: 70vh;
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      color: #fff;
+      padding: 0 20px;
+    }
+    
+    .slide {
+      position: absolute;
+      top: 0; left: 0; width: 100%; height: 100%;
+      background-size: cover;
+      background-position: center;
+      opacity: 0;
+      transition: opacity 1s ease-in-out;
+      z-index: 1;
+    }
+    .slide.active { opacity: 1; }
+    
+    .slide::after {
+      content: ''; position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+      background: rgba(15,23,42,0.7); /* Dark overlay for text readability */
+    }
+
+    .hero-content {
+      position: relative;
+      z-index: 2;
+      max-width: 800px;
+    }
+
+    /* 3. WATER TRUCK SECTION */
+    .water-section {
+      background: var(--primary);
+      color: #fff;
+      padding: 60px 20px;
+      border-radius: 12px;
+      max-width: 1100px;
+      margin: 60px auto;
+      display: flex;
+      align-items: center;
+      gap: 50px;
+      flex-wrap: wrap;
+    }
+    .water-img {
+      flex: 1;
+      min-width: 300px;
+      border-radius: 8px;
+      box-shadow: 0 20px 25px -5px rgba(0,0,0,0.5);
+    }
+    .water-text { flex: 1; min-width: 300px; }
+    .water-text h2 { font-size: 2.5rem; color: var(--gold); margin-bottom: 15px; }
+    .water-form { display: flex; flex-direction: column; gap: 10px; max-width: 400px; }
+    .water-form input { padding: 12px; border-radius: 6px; border: none; margin-bottom: 0; }
+  </style>
+</head>
+<body>
+
+<!-- TOP BAR -->
+<div class="top-bar">
+  <span class="blinking-text">We Pick, We Wash, We Dry and Deliver in 24 Hours or Less</span>
+</div>
+
+<header>
+  <div class="nav">
+    <!-- Twinkling Logo -->
+    <div class="brand">
+      <div class="twinkle-brand">
+        <i class="fa-solid fa-broom"></i>
+        <i class="fa-solid fa-car"></i>
+        Insta<span>.</span>
+        <i class="fa-solid fa-droplet"></i>
+      </div>
+    </div>
+    
+    <div class="nav-links">
+      <a href="#services">Services</a>
+      <a href="/carwash.html">Car Wash</a>
+      <a href="/cleaning.html">Cleaning</a>
+      <a href="/kitchen.html">Kitchen</a>
+      <a href="/stories.html">Stories</a>
+      <a href="/about.html">About</a>
+      <a href="/admin.html">Admin</a>
+    </div>
+    <a href="https://wa.me/254726507488" class="btn"><i class="fa-brands fa-whatsapp"></i> WhatsApp Us</a>
+  </div>
+</header>
+
+<!-- HERO SLIDESHOW -->
+<section class="hero-slideshow">
+  <div class="slide active" style="background-image: url('https://images.unsplash.com/photo-1581578731548-c64695cc6952?q=80&w=1920');"></div>
+  <div class="slide" style="background-image: url('https://images.unsplash.com/photo-1520340356584-f9917d1eea6f?q=80&w=1920');"></div>
+  <div class="slide" style="background-image: url('https://images.unsplash.com/photo-1504674900247-0877df9cc836?q=80&w=1920');"></div>
+  
+  <div class="hero-content">
+    <h1 style="font-size: 3.5rem; font-weight: 800; line-height: 1.1; margin-bottom: 20px;">Elevate Your Space with Professional Care.</h1>
+    <p style="font-size: 1.2rem; margin-bottom: 30px; font-weight: 300;">Nairobi's trusted provider of cleaning, car wash, kitchen, and water delivery services.</p>
+    <a href="#services" class="btn" style="margin-top:10px;">Explore Our Services</a>
+  </div>
+</section>
+
+<!-- SERVICES GRID -->
+<section id="services" class="section">
+  <h2 style="text-align:center; margin-bottom:40px; font-size:2rem; color:var(--primary);">Our Core Services</h2>
+  <div class="grid">
+    <!-- Carpet Cleaning -->
+    <div class="card">
+      <img src="https://images.unsplash.com/photo-1558317374-067fb5f30001?q=80&w=800" class="card-img" alt="Carpet Cleaning">
+      <div class="card-body">
+        <h3>Carpet Cleaning</h3>
+        <p>Deep cleaning to remove stains, dirt, and allergens. 24-hour pickup and delivery.</p>
+        <a href="/cleaning.html" class="btn btn-outline" style="width:100%">Book Now</a>
+      </div>
+    </div>
+    
+    <!-- Car Wash -->
+    <div class="card">
+      <img src="https://images.unsplash.com/photo-1520340356584-f9917d1eea6f?q=80&w=800" class="card-img" alt="Car Wash">
+      <div class="card-body">
+        <h3>Car Wash & Detailing</h3>
+        <p>From basic exterior washes to full premium detailing. Live tracking available.</p>
+        <a href="/carwash.html" class="btn btn-outline" style="width:100%">Book Now</a>
+      </div>
+    </div>
+
+    <!-- Insta Kitchen -->
+    <div class="card">
+      <img src="https://images.unsplash.com/photo-1504674900247-0877df9cc836?q=80&w=800" class="card-img" alt="Kitchen">
+      <div class="card-body">
+        <h3>Insta Kitchen</h3>
+        <p>Fresh, hot meals cooked daily by our professional chefs. Delivered to your door.</p>
+        <a href="/kitchen.html" class="btn btn-outline" style="width:100%">Order Food</a>
+      </div>
+    </div>
+
+    <!-- Water Delivery -->
+    <div class="card">
+      <img src="https://images.unsplash.com/photo-1548839140-29a749e1cf4d?q=80&w=800" class="card-img" alt="Water Delivery">
+      <div class="card-body">
+        <h3>Insta Water</h3>
+        <p>Fresh, clean water delivered to your doorstep. 5,000L bulk supply available.</p>
+        <a href="#water" class="btn btn-outline" style="width:100%">Order Water</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- WATER TRUCK SECTION -->
+<section id="water" class="water-section">
+  <div class="water-text">
+    <h2>💧 Insta Water Delivery</h2>
+    <p style="font-size: 1.1rem; margin-bottom: 15px; opacity: 0.9;">Fresh, clean, and safe water delivered to your doorstep. Our 5,000 Litre truck is ready to fill your tank.</p>
+    <p style="font-size: 1.5rem; font-weight: 800; color: var(--gold); margin-bottom: 20px;">5,000L — KES 2,700 Only</p>
+    
+    <form class="water-form" id="waterOrderForm">
+      <input type="text" name="name" placeholder="Your Name" required>
+      <input type="text" name="phone" placeholder="Phone (2547...)" required>
+      <input type="text" name="address" placeholder="Delivery Address" required>
+      <button type="submit" class="btn">Order Water Now</button>
+    </form>
+  </div>
+  
+  <!-- The Real Water Truck Image (Using the uploaded image URL style) -->
+  <img src="https://images.unsplash.com/photo-1548839140-29a749e1cf4d?q=80&w=800" class="water-img" alt="Insta Water Truck">
+</section>
+
+<!-- CARPET ESTIMATOR -->
+<section class="section" style="background:#fff;">
+  <div class="panel" style="max-width: 600px; margin: 0 auto; text-align: center; border: 2px solid #e2e8f0;">
+    <h2 style="margin-bottom:10px; color:var(--primary);">Instant Carpet Cleaning Estimate</h2>
+    <p style="margin-bottom: 25px; color:#64748b;">Enter the number of carpets to get an estimate.</p>
+    
+    <div style="display: flex; gap: 15px; justify-content: center; align-items: center;">
+      <input type="number" id="carpetQty" value="1" min="1" style="width: 100px; margin: 0; text-align: center; font-size:1.2rem; font-weight:bold;">
+      <button class="btn" onclick="calculateEstimate()">Calculate Estimate</button>
+    </div>
+    
+    <h3 id="estimateResult" style="margin-top: 25px; color: var(--accent); font-size:1.5rem;"></h3>
+    <a id="waEstimateLink" href="#" class="btn" style="display:none; margin-top:20px; background:#25d366; width:100%;"><i class="fa-brands fa-whatsapp"></i> Book via WhatsApp</a>
+  </div>
+</section>
+
+<!-- REVIEWS -->
+<section id="reviews" class="section">
+  <h2 style="text-align:center; margin-bottom:40px; font-size:2rem; color:var(--primary);">What Our Customers Say</h2>
+  <div id="reviewGrid" class="grid">
+    <!-- Loaded dynamically via JS -->
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer style="background:var(--primary); color:#fff; padding:60px 20px; text-align:center;">
+  <h2 style="color:var(--gold); margin-bottom:10px;">Insta Carpet Cleaners</h2>
+  <p style="opacity:0.8; margin-bottom:20px;">We Pick, We Wash, We Dry and Deliver in 24 Hours or Less.</p>
+  
+  <p style="font-size:1.1rem; margin-bottom:30px;"><strong>Call/WhatsApp:</strong> 0726 507 488</p>
+  
+  <div style="display:flex; justify-content:center; gap:15px; margin-bottom:30px;">
+    <a href="#" style="color:#fff; font-size:1.5rem;"><i class="fa-brands fa-facebook"></i></a>
+    <a href="#" style="color:#fff; font-size:1.5rem;"><i class="fa-brands fa-instagram"></i></a>
+    <a href="#" style="color:#fff; font-size:1.5rem;"><i class="fa-brands fa-tiktok"></i></a>
+    <a href="#" style="color:#fff; font-size:1.5rem;"><i class="fa-brands fa-youtube"></i></a>
+  </div>
+  
+  <p style="font-size:0.8rem; opacity:0.5;">&copy; 2026 Insta Carpet Cleaners. All rights reserved.</p>
+</footer>
+
+<script src="/app.js"></script>
+<script>
+// 1. SLIDESHOW LOGIC (Changes every 5 seconds)
+let currentSlide = 0;
+const slides = document.querySelectorAll('.slide');
+
+setInterval(() => {
+  slides[currentSlide].classList.remove('active');
+  currentSlide = (currentSlide + 1) % slides.length;
+  slides[currentSlide].classList.add('active');
+}, 5000);
+
+// 2. CARPET ESTIMATOR
+function calculateEstimate() {
+  const qty = parseInt(document.getElementById('carpetQty').value);
+  const total = qty * 1500;
+  document.getElementById('estimateResult').innerText = `Estimated Total: KES ${total.toLocaleString()}`;
+  
+  const wa = document.getElementById('waEstimateLink');
+  wa.href = `https://wa.me/254726507488?text=Hi Insta, I would like to book ${qty} carpet(s) cleaning for an estimated KES ${total}.`;
+  wa.style.display = 'inline-block';
+}
+
+// 3. WATER ORDER
+document.getElementById('waterOrderForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const form = e.target;
+  const data = { customer_name: form.name.value, phone: form.phone.value, address: form.address.value, quantity: 1 };
+  const res = await api('/api/water/order', { method: 'POST', body: JSON.stringify(data) });
+  alert(`✅ Water Order Placed!\nTotal: KES ${res.total}\nOur team will call you shortly.`);
+  form.reset();
+});
+
+// 4. LOAD REVIEWS
+fetch('/api/reviews')
+  .then(r => r.json())
+  .then(reviews => {
+    document.getElementById('reviewGrid').innerHTML = reviews.map(r => `
+      <div class="card" style="padding:25px; border-top:4px solid var(--gold);">
+        <div style="color:#f59e0b; font-size:1.2rem; margin-bottom:10px;">${'★'.repeat(Math.max(0, Math.min(5, Math.round(Number(r.rating) || 0))))}${'☆'.repeat(5-Math.max(0, Math.min(5, Math.round(Number(r.rating) || 0))))}</div>
+        <p style="font-style:italic; color:#475569; margin-bottom:15px;">"${escapeHtml(r.text)}"</p>
+        <strong style="color:var(--primary);">— ${escapeHtml(r.customer_name)}</strong>
+      </div>
+    `).join('');
+  })
+  .catch(err => console.error('Error loading reviews', err));
+</script>
+</body>
+</html>
