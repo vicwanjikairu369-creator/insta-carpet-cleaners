@@ -153,7 +153,7 @@ async function sendWhatsAppReceipt(phone, job) {
 // ==========================================
 // ==== PUBLIC ROUTES (CUSTOMER FACING) =====
 // ==========================================
-app.get('/api/services', (req,res) => res.json(db.prepare('SELECT * FROM services').all()));
+app.get('/api/services', (req,res) => res.json(db.prepare('SELECT * FROM services WHERE active = 1').all()));
 app.get('/api/carwash/services', (req,res) => res.json(db.prepare('SELECT * FROM carwash_services').all()));
 app.get('/api/carwash/offers', (req,res) => res.json(db.prepare('SELECT * FROM offers WHERE sector = ? AND active = 1').all('carwash')));
 app.get('/api/menu', (req,res) => res.json(db.prepare('SELECT * FROM recipes WHERE available=1').all()));
@@ -352,8 +352,13 @@ app.post('/api/water/order', (req,res) => {
     return res.status(400).json({ error: 'Provide valid contact, delivery and quantity details.' });
   }
   const total = quantity * 2700;
-  const info = db.prepare(`INSERT INTO water_orders (customer_name, phone, address, quantity, total) VALUES (?,?,?,?,?)`)
-    .run(customer_name.trim(), phone.trim(), address.trim(), quantity, total);
+  const info = db.transaction(() => {
+    const order = db.prepare(`INSERT INTO water_orders (customer_name, phone, address, quantity, total) VALUES (?,?,?,?,?)`)
+      .run(customer_name.trim(), phone.trim(), address.trim(), quantity, total);
+    db.prepare('INSERT INTO customers (name, phone) VALUES (?,?) ON CONFLICT(phone) DO UPDATE SET name = excluded.name')
+      .run(customer_name.trim(), phone.trim());
+    return order;
+  })();
   res.status(201).json({ id: info.lastInsertRowid, total });
 });
 
@@ -444,6 +449,8 @@ app.patch('/api/staff/jobs/:type/:id', staffAuth, (req, res) => {
     }
     const result = db.prepare('UPDATE bookings SET status = ? WHERE id = ? AND staff_id = ?').run(status, id, req.staff.id);
     if (!result.changes) return res.status(404).json({ error: 'Assigned cleaning job not found.' });
+    db.prepare("UPDATE jobs SET status = ?, completed_at = CASE WHEN ? IN ('completed', 'delivered') THEN CURRENT_TIMESTAMP ELSE completed_at END WHERE booking_id = ?")
+      .run(status, status, id);
   } else if (req.params.type === 'carwash') {
     const status = req.body?.status;
     if (!['IN_PROGRESS', 'COMPLETED'].includes(status)) {
@@ -451,6 +458,8 @@ app.patch('/api/staff/jobs/:type/:id', staffAuth, (req, res) => {
     }
     const result = db.prepare('UPDATE carwash_jobs SET status = ? WHERE id = ? AND staff_id = ?').run(status, id, req.staff.id);
     if (!result.changes) return res.status(404).json({ error: 'Assigned car-wash job not found.' });
+    db.prepare("UPDATE jobs SET status = ?, completed_at = CASE WHEN ? = 'COMPLETED' THEN CURRENT_TIMESTAMP ELSE completed_at END WHERE carwash_job_id = ?")
+      .run(status === 'COMPLETED' ? 'completed' : 'in_progress', status, id);
   } else {
     return res.status(404).json({ error: 'Job type not found.' });
   }
@@ -619,6 +628,18 @@ app.post('/api/admin/quotations/:id/confirm', auth, (req, res) => {
   if (!quotation) return res.status(404).json({ error: 'Quotation not found.' });
   if (quotation.status === 'cancelled') return res.status(409).json({ error: 'A cancelled quotation cannot be confirmed.' });
   if (quotation.status === 'confirmed') return res.status(409).json({ error: 'This quotation has already been confirmed.' });
+  const staffId = req.body?.staff_id === null || req.body?.staff_id === '' || req.body?.staff_id === undefined
+    ? null
+    : Number(req.body.staff_id);
+  if (staffId !== null &&
+      (!Number.isSafeInteger(staffId) ||
+       !db.prepare('SELECT id FROM staff WHERE id = ? AND active = 1').get(staffId))) {
+    return res.status(400).json({ error: 'Choose an active staff member or leave the assignment blank.' });
+  }
+  const scheduledAt = typeof req.body?.scheduled_at === 'string' ? req.body.scheduled_at.trim() : '';
+  if (scheduledAt && !Number.isFinite(Date.parse(scheduledAt))) {
+    return res.status(400).json({ error: 'The scheduled date and time is invalid.' });
+  }
   const jobNumber = `JOB-${crypto.randomBytes(5).toString('hex').toUpperCase()}`;
   const confirm = db.transaction(() => {
     db.prepare("UPDATE quotations SET status='confirmed' WHERE id=?").run(id);
@@ -633,9 +654,9 @@ app.post('/api/admin/quotations/:id/confirm', auth, (req, res) => {
       quotation.service_category,
       quotation.service_name,
       quotation.location,
-      Number.isSafeInteger(Number(req.body?.staff_id)) ? Number(req.body.staff_id) : null,
+      staffId,
       quotation.total,
-      typeof req.body?.scheduled_at === 'string' ? req.body.scheduled_at : null
+      scheduledAt || null
     );
     db.prepare('INSERT INTO audit_log (actor, action, entity_type, entity_id, details) VALUES (?, ?, ?, ?, ?)')
       .run('admin', 'quotation_confirmed', 'quotation', String(id), JSON.stringify({ job_number: jobNumber }));
@@ -980,7 +1001,15 @@ app.get('/api/admin/carwash/history', auth, (req,res) => {
 
 // Mark Job Complete
 app.patch('/api/admin/carwash/jobs/:id', auth, (req,res) => {
-  db.prepare('UPDATE carwash_jobs SET status=? WHERE id=?').run(req.body.status, req.params.id);
+  const id = Number(req.params.id);
+  if (!Number.isSafeInteger(id) || id < 1) return res.status(400).json({ error: 'Invalid car-wash job.' });
+  if (!['IN_PROGRESS', 'AWAITING_INSPECTION', 'COMPLETED', 'CANCELLED'].includes(req.body?.status)) {
+    return res.status(400).json({ error: 'Choose a supported car-wash job status.' });
+  }
+  const result = db.prepare('UPDATE carwash_jobs SET status=? WHERE id=?').run(req.body.status, id);
+  if (!result.changes) return res.status(404).json({ error: 'Car-wash job not found.' });
+  db.prepare("UPDATE jobs SET status = ?, completed_at = CASE WHEN ? = 'COMPLETED' THEN CURRENT_TIMESTAMP ELSE completed_at END WHERE carwash_job_id = ?")
+    .run(req.body.status === 'COMPLETED' ? 'completed' : 'in_progress', req.body.status, id);
   res.json({ ok: true });
 });
 
@@ -1013,6 +1042,7 @@ app.post('/api/admin/carwash/pay', auth, (req,res) => {
     const totalPaid = totalPaidBefore + amount;
     const status = totalPaid >= job.amount ? 'PAID' : 'PARTIAL';
     db.prepare('UPDATE carwash_jobs SET payment_status = ? WHERE id = ?').run(status, jobId);
+    db.prepare('UPDATE jobs SET payment_status = ? WHERE carwash_job_id = ?').run(status.toLower(), jobId);
     if (status === 'PAID') {
       db.prepare('UPDATE customers SET loyalty_points = loyalty_points + 1 WHERE phone = ?').run(job.phone);
     }
@@ -1028,20 +1058,39 @@ app.post('/api/admin/carwash/pay', auth, (req,res) => {
 // ==== ADMIN: SERVICES & OFFERS ============
 // ==========================================
 app.post('/api/admin/carwash/services', auth, (req,res) => {
+  const name = typeof req.body?.name === 'string' ? req.body.name.trim() : '';
+  const description = typeof req.body?.description === 'string' ? req.body.description.trim() : '';
+  const price = Number(req.body?.price);
+  const commission = Number(req.body?.commission);
+  const imageUrl = typeof req.body?.image_url === 'string' ? req.body.image_url.trim() : '';
+  if (!name || name.length > 120 || description.length > 2000 ||
+      !Number.isSafeInteger(price) || price < 0 ||
+      !Number.isSafeInteger(commission) || commission < 0 || commission > price ||
+      (imageUrl && (imageUrl.length > 2048 || !/^https:\/\//i.test(imageUrl)))) {
+    return res.status(400).json({ error: 'Provide a valid service name, price, commission and HTTPS image URL.' });
+  }
   db.prepare('INSERT INTO carwash_services (name, description, price, commission, image_url) VALUES (?,?,?,?,?)')
-    .run(req.body.name, req.body.description, req.body.price, req.body.commission, req.body.image_url);
-  res.json({ ok: true });
+    .run(name, description, price, commission, imageUrl || null);
+  res.status(201).json({ ok: true });
 });
 
 app.delete('/api/admin/carwash/services/:id', auth, (req,res) => { 
-  db.prepare('DELETE FROM carwash_services WHERE id=?').run(req.params.id); 
+  const id = Number(req.params.id);
+  if (!Number.isSafeInteger(id) || id < 1) return res.status(400).json({ error: 'Invalid service.' });
+  const result = db.prepare('DELETE FROM carwash_services WHERE id=?').run(id);
+  if (!result.changes) return res.status(404).json({ error: 'Service not found.' });
   res.json({ ok: true }); 
 });
 
 app.post('/api/admin/offers', auth, (req,res) => { 
+  const title = typeof req.body?.title === 'string' ? req.body.title.trim() : '';
+  const description = typeof req.body?.description === 'string' ? req.body.description.trim() : '';
+  if (!title || title.length > 180 || description.length > 2000) {
+    return res.status(400).json({ error: 'Provide a valid offer title and description.' });
+  }
   db.prepare('INSERT INTO offers (sector, title, description) VALUES (?,?,?)')
-    .run(req.body.sector || 'carwash', req.body.title, req.body.description); 
-  res.json({ ok: true }); 
+    .run(['carwash', 'cleaning', 'kitchen', 'water'].includes(req.body?.sector) ? req.body.sector : 'carwash', title, description);
+  res.status(201).json({ ok: true });
 });
 
 // ==========================================
@@ -1050,6 +1099,13 @@ app.post('/api/admin/offers', auth, (req,res) => {
 app.get('/api/admin/recipes', auth, (req,res) => res.json(db.prepare('SELECT * FROM recipes ORDER BY id DESC').all()));
 
 app.post('/api/admin/recipes', auth, upload.fields([{ name:'photo', maxCount:1 }, { name:'video', maxCount:1 }, { name:'media', maxCount:1 }]), (req,res) => {
+  const name = typeof req.body?.name === 'string' ? req.body.name.trim() : '';
+  const description = typeof req.body?.description === 'string' ? req.body.description.trim() : '';
+  const price = Number(req.body?.price);
+  if (!name || name.length > 160 || description.length > 2000 ||
+      !Number.isSafeInteger(price) || price < 0) {
+    return res.status(400).json({ error: 'Provide a valid recipe name, description and price.' });
+  }
   // Handle standard photo/video fields OR the new single 'media' field
   let photo = req.files?.['photo'] ? '/uploads/' + req.files['photo'][0].filename : '';
   let video = req.files?.['video'] ? '/uploads/' + req.files['video'][0].filename : '';
@@ -1064,12 +1120,15 @@ app.post('/api/admin/recipes', auth, upload.fields([{ name:'photo', maxCount:1 }
   }
   
   db.prepare('INSERT INTO recipes (name, description, price, photo_url, video_url) VALUES (?,?,?,?,?)')
-    .run(req.body.name, req.body.description, req.body.price, photo, video || '');
-  res.json({ ok: true });
+    .run(name, description, price, photo, video || '');
+  res.status(201).json({ ok: true });
 });
 
 app.delete('/api/admin/recipes/:id', auth, (req,res) => { 
-  db.prepare('DELETE FROM recipes WHERE id=?').run(req.params.id); 
+  const id = Number(req.params.id);
+  if (!Number.isSafeInteger(id) || id < 1) return res.status(400).json({ error: 'Invalid recipe.' });
+  const result = db.prepare('DELETE FROM recipes WHERE id=?').run(id);
+  if (!result.changes) return res.status(404).json({ error: 'Recipe not found.' });
   res.json({ ok: true }); 
 });
 
@@ -1080,7 +1139,13 @@ app.get('/api/admin/orders', auth, (req,res) => {
 });
 
 app.patch('/api/admin/orders/:id', auth, (req,res) => { 
-  db.prepare('UPDATE orders SET status=? WHERE id=?').run(req.body.status, req.params.id); 
+  const id = Number(req.params.id);
+  if (!Number.isSafeInteger(id) || id < 1) return res.status(400).json({ error: 'Invalid order.' });
+  if (!['pending', 'confirmed', 'preparing', 'ready', 'delivered', 'cancelled'].includes(req.body?.status)) {
+    return res.status(400).json({ error: 'Choose a supported kitchen order status.' });
+  }
+  const result = db.prepare('UPDATE orders SET status=? WHERE id=?').run(req.body.status, id);
+  if (!result.changes) return res.status(404).json({ error: 'Order not found.' });
   res.json({ ok: true }); 
 });
 
@@ -1092,8 +1157,17 @@ app.get('/api/admin/bookings', auth, (req,res) => {
 });
 
 app.patch('/api/admin/bookings/:id', auth, (req,res) => { 
-  db.prepare('UPDATE bookings SET status=?, payment_status=? WHERE id=?')
-    .run(req.body.status, req.body.payment_status, req.params.id); 
+  const id = Number(req.params.id);
+  if (!Number.isSafeInteger(id) || id < 1) return res.status(400).json({ error: 'Invalid booking.' });
+  if (!['received', 'confirmed', 'in_progress', 'completed', 'delivered', 'cancelled', 'requires_follow_up'].includes(req.body?.status) ||
+      !['unpaid', 'partial', 'paid'].includes(req.body?.payment_status)) {
+    return res.status(400).json({ error: 'Choose a valid booking status and payment status.' });
+  }
+  const result = db.prepare('UPDATE bookings SET status=?, payment_status=? WHERE id=?')
+    .run(req.body.status, req.body.payment_status, id);
+  if (!result.changes) return res.status(404).json({ error: 'Booking not found.' });
+  db.prepare("UPDATE jobs SET status=?, payment_status=?, completed_at=CASE WHEN ? IN ('completed','delivered') THEN CURRENT_TIMESTAMP ELSE completed_at END WHERE booking_id=?")
+    .run(req.body.status, req.body.payment_status, req.body.status, id);
   res.json({ ok: true }); 
 });
 
@@ -1112,19 +1186,30 @@ app.get('/api/admin/stories', auth, (req,res) => {
 });
 
 app.post('/api/admin/stories', auth, upload.single('media'), (req,res) => {
+  const title = typeof req.body?.title === 'string' ? req.body.title.trim() : '';
+  const body = typeof req.body?.body === 'string' ? req.body.body.trim() : '';
+  if (!title || title.length > 180 || body.length > 4000) {
+    return res.status(400).json({ error: 'Provide a valid story title and body.' });
+  }
   const media = req.file ? '/uploads/' + req.file.filename : '';
   db.prepare('INSERT INTO stories (sector, title, body, media_url) VALUES (?,?,?,?)')
-    .run(req.body.sector || 'general', req.body.title, req.body.body, media);
-  res.json({ ok: true });
+    .run(req.body.sector || 'general', title, body, media);
+  res.status(201).json({ ok: true });
 });
 
 app.delete('/api/admin/stories/:id', auth, (req,res) => { 
-  db.prepare('DELETE FROM stories WHERE id=?').run(req.params.id); 
+  const id = Number(req.params.id);
+  if (!Number.isSafeInteger(id) || id < 1) return res.status(400).json({ error: 'Invalid story.' });
+  const result = db.prepare('DELETE FROM stories WHERE id=?').run(id);
+  if (!result.changes) return res.status(404).json({ error: 'Story not found.' });
   res.json({ ok: true }); 
 });
 
 app.delete('/api/admin/comments/:id', auth, (req,res) => { 
-  db.prepare('DELETE FROM story_comments WHERE id=?').run(req.params.id); 
+  const id = Number(req.params.id);
+  if (!Number.isSafeInteger(id) || id < 1) return res.status(400).json({ error: 'Invalid comment.' });
+  const result = db.prepare('DELETE FROM story_comments WHERE id=?').run(id);
+  if (!result.changes) return res.status(404).json({ error: 'Comment not found.' });
   res.json({ ok: true }); 
 });
 
@@ -1234,9 +1319,16 @@ app.get('/api/admin/payouts', auth, (req,res) => {
 app.get('/api/admin/expenses', auth, (req,res) => res.json(db.prepare('SELECT * FROM expenses ORDER BY id DESC').all()));
 
 app.post('/api/admin/expenses', auth, (req,res) => { 
-  db.prepare('INSERT INTO expenses (type, item_name, amount) VALUES (?,?,?)')
-    .run(req.body.type, req.body.item_name, req.body.amount); 
-  res.json({ ok: true }); 
+  const type = typeof req.body?.type === 'string' ? req.body.type.trim() : '';
+  const itemName = typeof req.body?.item_name === 'string' ? req.body.item_name.trim() : '';
+  const amount = Number(req.body?.amount);
+  if (!type || type.length > 80 || !itemName || itemName.length > 200 ||
+      !Number.isSafeInteger(amount) || amount < 1) {
+    return res.status(400).json({ error: 'Provide a valid expense type, description and positive amount.' });
+  }
+  const result = db.prepare('INSERT INTO expenses (type, item_name, amount) VALUES (?,?,?)')
+    .run(type, itemName, amount);
+  res.status(201).json({ id: result.lastInsertRowid, ok: true });
 });
 
 // ==========================================
@@ -1246,6 +1338,24 @@ app.get('/api/health', (req, res) => {
   const result = db.pragma('quick_check', { simple: true });
   if (result !== 'ok') return res.status(503).json({ status: 'unhealthy' });
   res.json({ status: 'ok' });
+});
+
+app.use('/api', (req, res) => {
+  res.status(404).json({ error: 'API endpoint not found.' });
+});
+
+app.use((error, req, res, next) => {
+  if (res.headersSent) return next(error);
+  if (error instanceof multer.MulterError) {
+    return res.status(400).json({ error: error.code === 'LIMIT_FILE_SIZE'
+      ? 'The uploaded file exceeds the 25 MB limit.'
+      : 'The uploaded file could not be accepted.' });
+  }
+  if (error?.type === 'entity.parse.failed') {
+    return res.status(400).json({ error: 'The request contains invalid JSON.' });
+  }
+  console.error('Unhandled application error:', error);
+  res.status(500).json({ error: 'An unexpected server error occurred.' });
 });
 
 app.listen(PORT, HOST, () => console.log(`Insta Cleaning OS running at http://${HOST}:${PORT}`));

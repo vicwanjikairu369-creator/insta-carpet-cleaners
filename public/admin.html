@@ -607,7 +607,7 @@ document.getElementById('adminLoginForm').addEventListener('submit', async (even
 function nav(view, el) {
   document.querySelectorAll('.menu-item').forEach(m => m.classList.remove('active'));
   if(el) el.classList.add('active');
-  document.querySelectorAll('.main-content > div').forEach(d => d.style.display = 'none');
+  document.querySelectorAll('.main-content > div[id^="view-"]').forEach(d => d.style.display = 'none');
   document.getElementById(`view-${view}`).style.display = 'block';
   document.getElementById('pageTitle').innerText = el ? el.innerText.trim() : 'Dashboard & Queue';
 
@@ -898,8 +898,12 @@ async function loadExpenses() {
 }
 document.getElementById('expenseForm').onsubmit = async (e) => {
   e.preventDefault();
-  await fetch('/api/admin/expenses', { method: 'POST', headers: authHeaders, body: JSON.stringify(Object.fromEntries(new FormData(e.target))) });
-  e.target.reset(); loadExpenses(); loadDashboardStats();
+  const response = await fetch('/api/admin/expenses', { method: 'POST', headers: authHeaders, body: JSON.stringify(Object.fromEntries(new FormData(e.target))) });
+  const result = await response.json();
+  if (!response.ok) return alert(result.error || 'Could not record expense.');
+  e.target.reset();
+  loadExpenses();
+  loadDashboardStats();
 };
 
 async function loadServices() {
@@ -919,8 +923,11 @@ async function deleteService(id) {
 }
 document.getElementById('serviceForm').onsubmit = async (e) => {
   e.preventDefault();
-  await fetch('/api/admin/carwash/services', { method: 'POST', headers: authHeaders, body: JSON.stringify(Object.fromEntries(new FormData(e.target))) });
-  e.target.reset(); loadServices();
+  const response = await fetch('/api/admin/carwash/services', { method: 'POST', headers: authHeaders, body: JSON.stringify(Object.fromEntries(new FormData(e.target))) });
+  const result = await response.json();
+  if (!response.ok) return alert(result.error || 'Could not save service.');
+  e.target.reset();
+  loadServices();
 };
 
 async function loadRecipes() {
@@ -940,8 +947,15 @@ async function deleteRecipe(id) {
 }
 document.getElementById('recipeForm').onsubmit = async (e) => {
   e.preventDefault();
-  await fetch('/api/admin/recipes', { method: 'POST', headers: { 'Authorization': `Bearer ${TOKEN}` }, body: new FormData(e.target) });
-  e.target.reset(); loadRecipes();
+  const response = await fetch('/api/admin/recipes', {
+    method: 'POST',
+    headers: { 'Authorization': `Bearer ${TOKEN}` },
+    body: new FormData(e.target)
+  });
+  const result = await response.json();
+  if (!response.ok) return alert(result.error || 'Could not save recipe.');
+  e.target.reset();
+  loadRecipes();
 };
 
 async function loadAdminStories() {
@@ -966,8 +980,15 @@ async function deleteStory(id) {
 }
 document.getElementById('storyForm').onsubmit = async (e) => {
   e.preventDefault();
-  await fetch('/api/admin/stories', { method: 'POST', headers: { 'Authorization': `Bearer ${TOKEN}` }, body: new FormData(e.target) });
-  e.target.reset(); loadAdminStories();
+  const response = await fetch('/api/admin/stories', {
+    method: 'POST',
+    headers: { 'Authorization': `Bearer ${TOKEN}` },
+    body: new FormData(e.target)
+  });
+  const result = await response.json();
+  if (!response.ok) return alert(result.error || 'Could not publish story.');
+  e.target.reset();
+  loadAdminStories();
 };
 
 async function loadStaffAndPayouts() {
