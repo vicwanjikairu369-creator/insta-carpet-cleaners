@@ -1,0 +1,58 @@
+.hero {
+  background-position: center !important;
+  background-size: cover !important;
+  background-repeat: no-repeat !important;
+}
+
+.hero .hero-content {
+  padding: 18px 22px;
+  border: 1px solid rgba(255, 255, 255, .12);
+  border-radius: 14px;
+  background: rgba(8, 18, 38, .46);
+  box-shadow: 0 20px 60px rgba(0, 0, 0, .18);
+  backdrop-filter: blur(7px);
+}
+
+body > header .brand {
+  min-width: 190px;
+  line-height: 1;
+}
+
+.ecosystem-mobile-label {
+  display: block;
+  color: #215fca;
+  font-family: Inter, Arial, sans-serif;
+  font-size: .58rem;
+  letter-spacing: .25em;
+  margin-top: 5px;
+}
+
+.os-lab-page .os-hero {
+  background:
+    linear-gradient(90deg, rgba(16, 24, 39, .82) 0%, rgba(16, 24, 39, .42) 55%, rgba(16, 24, 39, .12) 100%),
+    url("/images/cleaning-hero.jpg") center 48% / cover;
+}
+
+.hero-slideshow .slide::after {
+  background: linear-gradient(90deg, rgba(7, 18, 38, .72) 0%, rgba(7, 18, 38, .34) 58%, rgba(7, 18, 38, .12) 100%) !important;
+}
+
+.hero-slideshow .hero-content {
+  padding: 28px;
+  border: 1px solid rgba(255, 255, 255, .14);
+  border-radius: 16px;
+  background: rgba(7, 18, 38, .38);
+  backdrop-filter: blur(8px);
+}
+
+@media (max-width: 768px) {
+  .hero {
+    min-height: 360px !important;
+  }
+
+  .hero .hero-content,
+  .hero-slideshow .hero-content {
+    width: calc(100% - 30px);
+    padding: 18px;
+  }
+}

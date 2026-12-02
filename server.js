@@ -479,6 +479,361 @@ app.post('/api/admin/password', auth, (req, res) => {
   res.json({ ok: true, message: 'Administrator password changed. Sign in again with the new password.' });
 });
 
+// ==========================================
+// ==== INSTA ECOSYSTEM: CUSTOMERS ==========
+// ==========================================
+app.get('/api/admin/customers', auth, (req, res) => {
+  const search = typeof req.query.search === 'string' ? req.query.search.trim() : '';
+  let query = `
+    SELECT c.*,
+      (SELECT COUNT(*) FROM bookings b WHERE b.phone = c.phone) +
+      (SELECT COUNT(*) FROM carwash_jobs cj WHERE cj.phone = c.phone) AS booking_count
+    FROM customers c
+  `;
+  const params = [];
+  if (search) {
+    query += ` WHERE c.name LIKE ? OR c.phone LIKE ? OR COALESCE(c.email, '') LIKE ?`;
+    params.push(`%${search}%`, `%${search}%`, `%${search}%`);
+  }
+  query += ' ORDER BY c.updated_at DESC, c.id DESC LIMIT 500';
+  res.json(db.prepare(query).all(...params));
+});
+
+app.post('/api/admin/customers', auth, (req, res) => {
+  const name = typeof req.body?.name === 'string' ? req.body.name.trim() : '';
+  const phone = typeof req.body?.phone === 'string' ? req.body.phone.trim() : '';
+  const email = typeof req.body?.email === 'string' ? req.body.email.trim() : '';
+  const customerType = req.body?.customer_type === 'corporate' ? 'corporate' : 'individual';
+  if (!name || name.length > 120 || !/^[+0-9 ()-]{7,20}$/.test(phone)) {
+    return res.status(400).json({ error: 'Provide a valid customer name and phone number.' });
+  }
+  if (email && (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))) {
+    return res.status(400).json({ error: 'Provide a valid email address.' });
+  }
+  const existing = db.prepare('SELECT id FROM customers WHERE phone = ?').get(phone);
+  if (existing) return res.status(409).json({ error: 'A customer with this phone number already exists.' });
+  const result = db.prepare(`
+    INSERT INTO customers (name, phone, email, customer_type, billing_address, notes)
+    VALUES (?, ?, ?, ?, ?, ?)
+  `).run(
+    name,
+    phone,
+    email || null,
+    customerType,
+    typeof req.body?.billing_address === 'string' ? req.body.billing_address.trim().slice(0, 500) : null,
+    typeof req.body?.notes === 'string' ? req.body.notes.trim().slice(0, 2000) : null
+  );
+  db.prepare('INSERT INTO audit_log (actor, action, entity_type, entity_id, details) VALUES (?, ?, ?, ?, ?)')
+    .run('admin', 'customer_created', 'customer', String(result.lastInsertRowid), '{}');
+  res.status(201).json({ id: result.lastInsertRowid });
+});
+
+app.patch('/api/admin/customers/:id', auth, (req, res) => {
+  const id = Number(req.params.id);
+  if (!Number.isSafeInteger(id) || id < 1) return res.status(400).json({ error: 'Invalid customer.' });
+  const customer = db.prepare('SELECT * FROM customers WHERE id = ?').get(id);
+  if (!customer) return res.status(404).json({ error: 'Customer not found.' });
+  const name = typeof req.body?.name === 'string' ? req.body.name.trim() : customer.name;
+  const phone = typeof req.body?.phone === 'string' ? req.body.phone.trim() : customer.phone;
+  const email = typeof req.body?.email === 'string' ? req.body.email.trim() : (customer.email || '');
+  if (!name || name.length > 120 || !/^[+0-9 ()-]{7,20}$/.test(phone)) {
+    return res.status(400).json({ error: 'Provide a valid customer name and phone number.' });
+  }
+  if (email && (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))) {
+    return res.status(400).json({ error: 'Provide a valid email address.' });
+  }
+  const duplicate = db.prepare('SELECT id FROM customers WHERE phone = ? AND id != ?').get(phone, id);
+  if (duplicate) return res.status(409).json({ error: 'Another customer uses this phone number.' });
+  db.prepare(`
+    UPDATE customers SET name=?, phone=?, email=?, customer_type=?, billing_address=?, notes=?, updated_at=CURRENT_TIMESTAMP
+    WHERE id=?
+  `).run(
+    name,
+    phone,
+    email || null,
+    req.body?.customer_type === 'corporate' ? 'corporate' : 'individual',
+    typeof req.body?.billing_address === 'string' ? req.body.billing_address.trim().slice(0, 500) : (customer.billing_address || null),
+    typeof req.body?.notes === 'string' ? req.body.notes.trim().slice(0, 2000) : (customer.notes || null),
+    id
+  );
+  res.json({ ok: true });
+});
+
+// ==========================================
+// ==== INSTA ECOSYSTEM: QUOTATIONS =========
+// ==========================================
+app.get('/api/admin/quotations', auth, (req, res) => {
+  res.json(db.prepare('SELECT * FROM quotations ORDER BY id DESC LIMIT 500').all());
+});
+
+app.post('/api/admin/quotations', auth, (req, res) => {
+  const customerName = typeof req.body?.customer_name === 'string' ? req.body.customer_name.trim() : '';
+  const phone = typeof req.body?.phone === 'string' ? req.body.phone.trim() : '';
+  const serviceName = typeof req.body?.service_name === 'string' ? req.body.service_name.trim() : '';
+  const subtotal = Number(req.body?.subtotal);
+  const discount = Number(req.body?.discount || 0);
+  const tax = Number(req.body?.tax || 0);
+  if (!customerName || customerName.length > 120 || !/^[+0-9 ()-]{7,20}$/.test(phone) ||
+      !serviceName || serviceName.length > 160 || !Number.isSafeInteger(subtotal) ||
+      subtotal < 0 || !Number.isSafeInteger(discount) || discount < 0 ||
+      !Number.isSafeInteger(tax) || tax < 0) {
+    return res.status(400).json({ error: 'Provide valid customer, service and quotation amounts.' });
+  }
+  const total = subtotal - discount + tax;
+  if (total < 0) return res.status(400).json({ error: 'Quotation total cannot be negative.' });
+  let customer = db.prepare('SELECT id FROM customers WHERE phone = ?').get(phone);
+  if (!customer) {
+    const created = db.prepare('INSERT INTO customers (name, phone) VALUES (?, ?)').run(customerName, phone);
+    customer = { id: created.lastInsertRowid };
+  }
+  const quotationNumber = `QT-${crypto.randomBytes(5).toString('hex').toUpperCase()}`;
+  const result = db.prepare(`
+    INSERT INTO quotations
+      (quotation_number, customer_id, customer_name, phone, service_category, service_name, location, details, subtotal, discount, tax, total, status, valid_until, notes)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+  `).run(
+    quotationNumber,
+    customer.id,
+    customerName,
+    phone,
+    typeof req.body?.service_category === 'string' ? req.body.service_category.trim().slice(0, 80) : 'cleaning',
+    serviceName,
+    typeof req.body?.location === 'string' ? req.body.location.trim().slice(0, 500) : null,
+    typeof req.body?.details === 'string' ? req.body.details.trim().slice(0, 4000) : '',
+    subtotal,
+    discount,
+    tax,
+    total,
+    'draft',
+    typeof req.body?.valid_until === 'string' ? req.body.valid_until : null,
+    typeof req.body?.notes === 'string' ? req.body.notes.trim().slice(0, 2000) : null
+  );
+  db.prepare('INSERT INTO audit_log (actor, action, entity_type, entity_id, details) VALUES (?, ?, ?, ?, ?)')
+    .run('admin', 'quotation_created', 'quotation', String(result.lastInsertRowid), JSON.stringify({ quotation_number: quotationNumber, total }));
+  res.status(201).json({ id: result.lastInsertRowid, quotation_number: quotationNumber, total });
+});
+
+app.post('/api/admin/quotations/:id/confirm', auth, (req, res) => {
+  const id = Number(req.params.id);
+  const quotation = db.prepare('SELECT * FROM quotations WHERE id = ?').get(id);
+  if (!quotation) return res.status(404).json({ error: 'Quotation not found.' });
+  if (quotation.status === 'cancelled') return res.status(409).json({ error: 'A cancelled quotation cannot be confirmed.' });
+  if (quotation.status === 'confirmed') return res.status(409).json({ error: 'This quotation has already been confirmed.' });
+  const jobNumber = `JOB-${crypto.randomBytes(5).toString('hex').toUpperCase()}`;
+  const confirm = db.transaction(() => {
+    db.prepare("UPDATE quotations SET status='confirmed' WHERE id=?").run(id);
+    const job = db.prepare(`
+      INSERT INTO jobs
+        (job_number, customer_id, quotation_id, service_category, service_name, location, staff_id, status, total_amount, payment_status, scheduled_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, 'scheduled', ?, 'unpaid', ?)
+    `).run(
+      jobNumber,
+      quotation.customer_id,
+      quotation.id,
+      quotation.service_category,
+      quotation.service_name,
+      quotation.location,
+      Number.isSafeInteger(Number(req.body?.staff_id)) ? Number(req.body.staff_id) : null,
+      quotation.total,
+      typeof req.body?.scheduled_at === 'string' ? req.body.scheduled_at : null
+    );
+    db.prepare('INSERT INTO audit_log (actor, action, entity_type, entity_id, details) VALUES (?, ?, ?, ?, ?)')
+      .run('admin', 'quotation_confirmed', 'quotation', String(id), JSON.stringify({ job_number: jobNumber }));
+    return job.lastInsertRowid;
+  });
+  const jobId = confirm();
+  res.json({ ok: true, job_id: jobId, job_number: jobNumber });
+});
+
+// ==========================================
+// ==== INSTA ECOSYSTEM: INVOICES ==========
+// ==========================================
+function nextJournalNumber() {
+  return `JE-${crypto.randomBytes(5).toString('hex').toUpperCase()}`;
+}
+
+function postBalancedJournal(description, entityType, entityId, lines) {
+  const debit = lines.reduce((sum, line) => sum + line.debit, 0);
+  const credit = lines.reduce((sum, line) => sum + line.credit, 0);
+  if (debit !== credit) throw new Error('Journal entry is not balanced.');
+  const entry = db.prepare(`
+    INSERT INTO journal_entries (entry_number, description, entity_type, entity_id)
+    VALUES (?, ?, ?, ?)
+  `).run(nextJournalNumber(), description, entityType, String(entityId));
+  const insertLine = db.prepare(`
+    INSERT INTO journal_lines (journal_entry_id, account_id, debit, credit, memo)
+    VALUES (?, ?, ?, ?, ?)
+  `);
+  for (const line of lines) {
+    insertLine.run(entry.lastInsertRowid, line.account_id, line.debit, line.credit, line.memo || null);
+  }
+  return entry.lastInsertRowid;
+}
+
+app.get('/api/admin/invoices', auth, (req, res) => {
+  const invoices = db.prepare(`
+    SELECT i.*, c.name AS customer_name, c.phone AS customer_phone, j.job_number
+    FROM invoices i
+    LEFT JOIN customers c ON c.id = i.customer_id
+    LEFT JOIN jobs j ON j.id = i.job_id
+    ORDER BY i.id DESC LIMIT 500
+  `).all();
+  for (const invoice of invoices) {
+    invoice.items = db.prepare('SELECT * FROM invoice_items WHERE invoice_id = ? ORDER BY id').all(invoice.id);
+  }
+  res.json(invoices);
+});
+
+app.post('/api/admin/invoices', auth, (req, res) => {
+  const jobId = Number(req.body?.job_id);
+  const job = Number.isSafeInteger(jobId) ? db.prepare('SELECT * FROM jobs WHERE id = ?').get(jobId) : null;
+  if (!job) return res.status(400).json({ error: 'Choose a valid job to invoice.' });
+  if (db.prepare('SELECT id FROM invoices WHERE job_id = ?').get(jobId)) {
+    return res.status(409).json({ error: 'This job already has an invoice.' });
+  }
+  const description = typeof req.body?.description === 'string' && req.body.description.trim()
+    ? req.body.description.trim().slice(0, 2000)
+    : `${job.service_name} service`;
+  const subtotal = Number.isSafeInteger(Number(req.body?.subtotal)) ? Number(req.body.subtotal) : job.total_amount;
+  const discount = Number.isSafeInteger(Number(req.body?.discount)) ? Number(req.body.discount) : 0;
+  const tax = Number.isSafeInteger(Number(req.body?.tax)) ? Number(req.body.tax) : 0;
+  if (subtotal < 0 || discount < 0 || tax < 0) {
+    return res.status(400).json({ error: 'Invoice amounts cannot be negative.' });
+  }
+  const total = subtotal - discount + tax;
+  if (total < 0) return res.status(400).json({ error: 'Invoice total cannot be negative.' });
+  const invoiceNumber = `INV-${crypto.randomBytes(5).toString('hex').toUpperCase()}`;
+  const createInvoice = db.transaction(() => {
+    const invoice = db.prepare(`
+      INSERT INTO invoices
+        (invoice_number, customer_id, job_id, subtotal, discount, tax, total, amount_paid, status, due_at, notes)
+      VALUES (?, ?, ?, ?, ?, ?, ?, 0, 'issued', ?, ?)
+    `).run(
+      invoiceNumber,
+      job.customer_id,
+      job.id,
+      subtotal,
+      discount,
+      tax,
+      total,
+      typeof req.body?.due_at === 'string' ? req.body.due_at : null,
+      typeof req.body?.notes === 'string' ? req.body.notes.trim().slice(0, 2000) : null
+    );
+    db.prepare(`
+      INSERT INTO invoice_items (invoice_id, description, quantity, unit_price, line_total)
+      VALUES (?, ?, 1, ?, ?)
+    `).run(invoice.lastInsertRowid, description, total, total);
+    if (total > 0) {
+      const receivable = db.prepare('SELECT id FROM chart_of_accounts WHERE code = ?').get('1100');
+      const revenue = db.prepare('SELECT id FROM chart_of_accounts WHERE code = ?').get('4000');
+      postBalancedJournal(
+        `Invoice ${invoiceNumber}`,
+        'invoice',
+        invoice.lastInsertRowid,
+        [
+          { account_id: receivable.id, debit: total, credit: 0, memo: 'Customer receivable' },
+          { account_id: revenue.id, debit: 0, credit: total, memo: 'Service revenue' }
+        ]
+      );
+    }
+    db.prepare('UPDATE jobs SET payment_status = ? WHERE id = ?').run(total === 0 ? 'paid' : 'unpaid', job.id);
+    db.prepare('INSERT INTO audit_log (actor, action, entity_type, entity_id, details) VALUES (?, ?, ?, ?, ?)')
+      .run('admin', 'invoice_created', 'invoice', String(invoice.lastInsertRowid), JSON.stringify({ invoice_number: invoiceNumber, total }));
+    return invoice.lastInsertRowid;
+  });
+  const invoiceId = createInvoice();
+  res.status(201).json({ id: invoiceId, invoice_number: invoiceNumber, total });
+});
+
+app.post('/api/admin/invoices/:id/payments', auth, (req, res) => {
+  const id = Number(req.params.id);
+  const invoice = db.prepare('SELECT * FROM invoices WHERE id = ?').get(id);
+  if (!invoice) return res.status(404).json({ error: 'Invoice not found.' });
+  const amount = Number(req.body?.amount);
+  const method = typeof req.body?.method === 'string' ? req.body.method.trim() : '';
+  const reference = typeof req.body?.reference === 'string' ? req.body.reference.trim() : '';
+  if (!Number.isSafeInteger(amount) || amount < 1 ||
+      !['Cash', 'M-Pesa', 'Bank transfer', 'Card'].includes(method)) {
+    return res.status(400).json({ error: 'Provide a positive amount and a supported payment method.' });
+  }
+  if (reference && db.prepare('SELECT id FROM payments WHERE reference = ?').get(reference)) {
+    return res.status(409).json({ error: 'That payment reference has already been recorded.' });
+  }
+  if (amount + invoice.amount_paid > invoice.total) {
+    return res.status(400).json({ error: 'Payment exceeds the outstanding invoice balance.' });
+  }
+  const record = db.transaction(() => {
+    db.prepare(`
+      INSERT INTO payments (job_id, invoice_id, amount, method, reference, verification_status, reconciliation_status)
+      VALUES (?, ?, ?, ?, ?, 'verified', 'pending')
+    `).run(invoice.job_id, invoice.id, amount, method, reference || null);
+    const amountPaid = invoice.amount_paid + amount;
+    const status = amountPaid >= invoice.total ? 'paid' : 'partial';
+    db.prepare('UPDATE invoices SET amount_paid=?, status=? WHERE id=?').run(amountPaid, status, invoice.id);
+    if (invoice.job_id) {
+      db.prepare('UPDATE jobs SET payment_status=? WHERE id=?').run(status, invoice.job_id);
+    }
+    const receivable = db.prepare('SELECT id FROM chart_of_accounts WHERE code = ?').get('1100');
+    const cashCode = method === 'M-Pesa' ? '1010' : '1000';
+    const cash = db.prepare('SELECT id FROM chart_of_accounts WHERE code = ?').get(cashCode);
+    postBalancedJournal(
+      `Payment for invoice ${invoice.invoice_number}`,
+      'invoice_payment',
+      invoice.id,
+      [
+        { account_id: cash.id, debit: amount, credit: 0, memo: method },
+        { account_id: receivable.id, debit: 0, credit: amount, memo: 'Customer payment' }
+      ]
+    );
+    db.prepare('INSERT INTO audit_log (actor, action, entity_type, entity_id, details) VALUES (?, ?, ?, ?, ?)')
+      .run('admin', 'invoice_payment_recorded', 'invoice', String(invoice.id), JSON.stringify({ amount, method, reference: reference || null }));
+  });
+  record();
+  res.json({ ok: true, amount_paid: invoice.amount_paid + amount, status: invoice.amount_paid + amount >= invoice.total ? 'paid' : 'partial' });
+});
+
+app.get('/api/admin/ecosystem/summary', auth, (req, res) => {
+  res.json({
+    customers: db.prepare('SELECT COUNT(*) AS count FROM customers').get().count,
+    quotations: db.prepare('SELECT COUNT(*) AS count FROM quotations').get().count,
+    openJobs: db.prepare("SELECT COUNT(*) AS count FROM jobs WHERE status NOT IN ('completed', 'cancelled')").get().count,
+    outstandingInvoices: db.prepare("SELECT COALESCE(SUM(total - amount_paid), 0) AS amount FROM invoices WHERE status != 'paid'").get().amount,
+    paidRevenue: db.prepare('SELECT COALESCE(SUM(amount_paid), 0) AS amount FROM invoices').get().amount,
+    serviceJobs: db.prepare(`
+      SELECT COALESCE(service_category, 'unclassified') AS category, COUNT(*) AS jobs
+      FROM jobs GROUP BY service_category ORDER BY jobs DESC
+    `).all()
+  });
+});
+
+app.get('/api/admin/settings', auth, (req, res) => {
+  res.json(db.prepare('SELECT key, value FROM company_settings ORDER BY key').all());
+});
+
+app.patch('/api/admin/settings', auth, (req, res) => {
+  const allowed = new Set(['company_name', 'tagline', 'currency']);
+  const entries = Object.entries(req.body || {}).filter(([key]) => allowed.has(key));
+  if (!entries.length) return res.status(400).json({ error: 'No supported settings were provided.' });
+  const save = db.transaction(() => {
+    const update = db.prepare(`
+      INSERT INTO company_settings (key, value, updated_at) VALUES (?, ?, CURRENT_TIMESTAMP)
+      ON CONFLICT(key) DO UPDATE SET value=excluded.value, updated_at=CURRENT_TIMESTAMP
+    `);
+    for (const [key, value] of entries) {
+      if (typeof value !== 'string' || value.length > 120) {
+        throw new Error('Setting values must be text and 120 characters or fewer.');
+      }
+      update.run(key, value.trim());
+    }
+  });
+  try {
+    save();
+  } catch (error) {
+    return res.status(400).json({ error: error.message });
+  }
+  res.json({ ok: true });
+});
+
 const campaignKinds = new Set(['hero', 'slide', 'wanted', 'challenge', 'banner', 'dirt-boss', 'museum']);
 function validateCampaign(body) {
   if (!body || !campaignKinds.has(body.kind)) return 'Choose a supported campaign type.';

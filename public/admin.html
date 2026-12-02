@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Admin POS | Insta</title>
+  <title>INSTA ECOSYSTEM | Operations</title>
   <link rel="stylesheet" href="/style.css">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
   <style>
@@ -82,12 +82,15 @@
 
 <!-- SIDEBAR -->
 <div class="sidebar">
-  <div class="sidebar-header">Insta<span>.</span> POS</div>
+  <div class="sidebar-header">INSTA <span>ECOSYSTEM</span></div>
   
   <div class="menu-group">Operations</div>
   <div class="menu-item active" onclick="nav('dashboard', this)"><i class="fa-solid fa-chart-pie"></i> Dashboard & Queue</div>
   <div class="menu-item" onclick="nav('history', this)"><i class="fa-solid fa-clock-rotate-left"></i> Car Wash History</div>
   <div class="menu-item" onclick="nav('cleaning', this)"><i class="fa-solid fa-broom"></i> Cleaning Bookings</div>
+  <div class="menu-item" onclick="nav('customers', this)"><i class="fa-solid fa-address-book"></i> Customers</div>
+  <div class="menu-item" onclick="nav('quotations', this)"><i class="fa-solid fa-file-signature"></i> Quotations</div>
+  <div class="menu-item" onclick="nav('invoices', this)"><i class="fa-solid fa-file-invoice-dollar"></i> Invoices</div>
   <div class="menu-item" onclick="nav('kitchen', this)"><i class="fa-solid fa-utensils"></i> Kitchen Orders</div>
   <div class="menu-item" onclick="nav('water', this)"><i class="fa-solid fa-droplet"></i> Water Orders</div>
 
@@ -219,6 +222,65 @@
 <!-- (Modals and JavaScript will be added in Part 2) -->
 </body>
 </html>
+  <!-- ================= VIEW: CUSTOMERS ================= -->
+  <div id="view-customers" style="display:none;">
+    <div class="vior-card">
+      <div class="vior-badge badge-ops">Customer relationship management</div>
+      <h2 class="vior-title">Customers</h2>
+      <div style="display:grid; grid-template-columns:minmax(220px,1fr) 180px; gap:12px; max-width:700px;">
+        <input id="customerSearch" class="vior-input" placeholder="Search name, phone or email" style="margin:0;">
+        <button type="button" class="vior-btn vior-btn-accent" onclick="loadCustomers()">Search</button>
+      </div>
+      <table class="vior-table" id="customersTable" style="margin-top:20px;">
+        <thead><tr><th>Name</th><th>Phone</th><th>Type</th><th>Email</th><th>Bookings</th></tr></thead>
+        <tbody><tr><td colspan="5" style="text-align:center;">Loading...</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ================= VIEW: QUOTATIONS ================= -->
+  <div id="view-quotations" style="display:none;">
+    <div class="vior-card">
+      <div class="vior-badge badge-menu">Quotation</div>
+      <h2 class="vior-title">Create a quotation</h2>
+      <form id="quotationForm" style="max-width:700px;">
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:15px;">
+          <div><label class="vior-label">Customer name</label><input name="customer_name" class="vior-input" required></div>
+          <div><label class="vior-label">Phone</label><input name="phone" class="vior-input" required></div>
+          <div><label class="vior-label">Service name</label><input name="service_name" class="vior-input" required></div>
+          <div><label class="vior-label">Service category</label><input name="service_category" class="vior-input" value="cleaning"></div>
+          <div><label class="vior-label">Subtotal (KES)</label><input name="subtotal" type="number" min="0" class="vior-input" required></div>
+          <div><label class="vior-label">Discount (KES)</label><input name="discount" type="number" min="0" value="0" class="vior-input"></div>
+          <div><label class="vior-label">Tax (KES)</label><input name="tax" type="number" min="0" value="0" class="vior-input"></div>
+          <div><label class="vior-label">Valid until</label><input name="valid_until" type="date" class="vior-input"></div>
+        </div>
+        <label class="vior-label">Location</label><input name="location" class="vior-input">
+        <label class="vior-label">Notes</label><textarea name="notes" class="vior-input" rows="3"></textarea>
+        <button class="vior-btn vior-btn-accent" type="submit">Create quotation</button>
+      </form>
+    </div>
+    <div class="vior-card">
+      <h2 class="vior-title" style="font-size:1.5rem;">Quotation register</h2>
+      <table class="vior-table" id="quotationsTable">
+        <thead><tr><th>Number</th><th>Customer</th><th>Service</th><th>Total</th><th>Status</th><th>Action</th></tr></thead>
+        <tbody><tr><td colspan="6" style="text-align:center;">Loading...</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ================= VIEW: INVOICES ================= -->
+  <div id="view-invoices" style="display:none;">
+    <div class="vior-card">
+      <div class="vior-badge badge-finance">Finance</div>
+      <h2 class="vior-title">Invoices</h2>
+      <p style="color:#6b7280;">Invoices are generated for confirmed ecosystem jobs and linked to balanced accounting entries.</p>
+      <table class="vior-table" id="invoicesTable">
+        <thead><tr><th>Invoice</th><th>Customer</th><th>Job</th><th>Total</th><th>Paid</th><th>Balance</th><th>Status</th></tr></thead>
+        <tbody><tr><td colspan="7" style="text-align:center;">Loading...</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+
   <!-- ================= VIEW: FINANCE ================= -->
   <div id="view-finance" style="display:none;">
     <div class="vior-card">
@@ -552,6 +614,9 @@ function nav(view, el) {
   if (view === 'dashboard') { loadLiveQueue(); loadDashboardStats(); }
   if (view === 'history') searchHistory();
   if (view === 'cleaning') loadCleaning();
+  if (view === 'customers') loadCustomers();
+  if (view === 'quotations') loadQuotations();
+  if (view === 'invoices') loadInvoices();
   if (view === 'kitchen') loadKitchenOrders();
   if (view === 'water') loadWater();
   if (view === 'finance') loadExpenses();
@@ -560,6 +625,79 @@ function nav(view, el) {
   if (view === 'stories') loadAdminStories();
   if (view === 'lab') loadCampaigns();
   if (view === 'staff') loadStaffAndPayouts();
+}
+
+async function loadCustomers() {
+  const search = document.getElementById('customerSearch')?.value.trim() || '';
+  const response = await fetch(`/api/admin/customers${search ? `?search=${encodeURIComponent(search)}` : ''}`, { headers: authHeaders });
+  const customers = await response.json();
+  document.querySelector('#customersTable tbody').innerHTML = customers.map(customer => `
+    <tr>
+      <td><strong>${escapeHtml(customer.name)}</strong></td>
+      <td>${escapeHtml(customer.phone)}</td>
+      <td>${escapeHtml(customer.customer_type || 'individual')}</td>
+      <td>${escapeHtml(customer.email || '-')}</td>
+      <td>${Number(customer.booking_count || 0)}</td>
+    </tr>
+  `).join('') || '<tr><td colspan="5" style="text-align:center;">No customers found.</td></tr>';
+}
+
+async function loadQuotations() {
+  const response = await fetch('/api/admin/quotations', { headers: authHeaders });
+  const quotations = await response.json();
+  document.querySelector('#quotationsTable tbody').innerHTML = quotations.map(quotation => `
+    <tr>
+      <td><strong>${escapeHtml(quotation.quotation_number)}</strong></td>
+      <td>${escapeHtml(quotation.customer_name)}<br><small>${escapeHtml(quotation.phone)}</small></td>
+      <td>${escapeHtml(quotation.service_name)}</td>
+      <td>KES ${Number(quotation.total || 0).toLocaleString()}</td>
+      <td>${escapeHtml(quotation.status)}</td>
+      <td>${quotation.status === 'confirmed' ? '-' : `<button class="vior-btn" type="button" onclick="confirmQuotation(${Number(quotation.id)})">Confirm & create job</button>`}</td>
+    </tr>
+  `).join('') || '<tr><td colspan="6" style="text-align:center;">No quotations yet.</td></tr>';
+}
+
+async function confirmQuotation(id) {
+  const response = await fetch(`/api/admin/quotations/${id}/confirm`, {
+    method: 'POST',
+    headers: authHeaders,
+    body: JSON.stringify({})
+  });
+  const result = await response.json();
+  if (!response.ok) return alert(result.error || 'Could not confirm quotation.');
+  alert(`Job created: ${result.job_number}`);
+  loadQuotations();
+}
+
+document.getElementById('quotationForm').addEventListener('submit', async event => {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const response = await fetch('/api/admin/quotations', {
+    method: 'POST',
+    headers: authHeaders,
+    body: JSON.stringify(Object.fromEntries(new FormData(form)))
+  });
+  const result = await response.json();
+  if (!response.ok) return alert(result.error || 'Could not create quotation.');
+  form.reset();
+  alert(`Quotation created: ${result.quotation_number}`);
+  loadQuotations();
+});
+
+async function loadInvoices() {
+  const response = await fetch('/api/admin/invoices', { headers: authHeaders });
+  const invoices = await response.json();
+  document.querySelector('#invoicesTable tbody').innerHTML = invoices.map(invoice => `
+    <tr>
+      <td><strong>${escapeHtml(invoice.invoice_number)}</strong></td>
+      <td>${escapeHtml(invoice.customer_name || '-')}<br><small>${escapeHtml(invoice.customer_phone || '')}</small></td>
+      <td>${escapeHtml(invoice.job_number || '-')}</td>
+      <td>KES ${Number(invoice.total || 0).toLocaleString()}</td>
+      <td>KES ${Number(invoice.amount_paid || 0).toLocaleString()}</td>
+      <td>KES ${Number(invoice.total - invoice.amount_paid).toLocaleString()}</td>
+      <td>${escapeHtml(invoice.status)}</td>
+    </tr>
+  `).join('') || '<tr><td colspan="7" style="text-align:center;">No invoices yet.</td></tr>';
 }
 
 // Fast Loading & Error Communication for Queue
