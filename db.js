@@ -1,6 +1,8 @@
 const Database = require('better-sqlite3');
 const path = require('path');
-const db = new Database(process.env.INSTA_DB_PATH || path.join(__dirname, 'insta.db'));
+const databasePath = process.env.INSTA_DB_PATH ||
+  (process.env.VERCEL ? path.join('/tmp', 'insta.db') : path.join(__dirname, 'insta.db'));
+const db = new Database(databasePath);
 db.pragma('journal_mode = WAL');
 
 db.exec(`

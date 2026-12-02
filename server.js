@@ -12,10 +12,13 @@ const PORT = process.env.PORT || 3000;
 const HOST = process.env.HOST || '127.0.0.1';
 const JWT_SECRET = process.env.JWT_SECRET;
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD;
-if (!JWT_SECRET || Buffer.byteLength(JWT_SECRET, 'utf8') < 32) {
+const isVercel = Boolean(process.env.VERCEL);
+const authConfigurationReady =
+  typeof JWT_SECRET === 'string' && Buffer.byteLength(JWT_SECRET, 'utf8') >= 32;
+if (!isVercel && !authConfigurationReady) {
   throw new Error('JWT_SECRET must be configured with at least 32 characters.');
 }
-if (!ADMIN_PASSWORD || ADMIN_PASSWORD.length < 12) {
+if (!isVercel && (!ADMIN_PASSWORD || ADMIN_PASSWORD.length < 12)) {
   throw new Error('ADMIN_PASSWORD must be configured with at least 12 characters.');
 }
 const db = require('./db');
@@ -35,8 +38,10 @@ function verifyPassword(password, storedHash) {
   return crypto.timingSafeEqual(actual, expected);
 }
 
-db.prepare('INSERT OR IGNORE INTO settings (key, value) VALUES (?, ?)')
-  .run('admin_password_hash', hashPassword(ADMIN_PASSWORD));
+if (ADMIN_PASSWORD && ADMIN_PASSWORD.length >= 12) {
+  db.prepare('INSERT OR IGNORE INTO settings (key, value) VALUES (?, ?)')
+    .run('admin_password_hash', hashPassword(ADMIN_PASSWORD));
+}
 db.prepare('INSERT OR IGNORE INTO settings (key, value) VALUES (?, ?)')
   .run('admin_auth_version', '0');
 
@@ -49,7 +54,7 @@ app.get(['/', '/index.html'], (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'home.html'));
 });
 app.use(express.static(path.join(__dirname, 'public')));
-const uploadsDir = path.join(__dirname, 'uploads');
+const uploadsDir = isVercel ? path.join('/tmp', 'insta-uploads') : path.join(__dirname, 'uploads');
 if (!fs.existsSync(uploadsDir)) fs.mkdirSync(uploadsDir, { recursive: true });
 app.use('/uploads', express.static(uploadsDir));
 
@@ -93,6 +98,9 @@ const upload = multer({
 // ==== AUTHENTICATION MIDDLEWARE ===========
 // ==========================================
 const auth = (req, res, next) => {
+  if (!authConfigurationReady) {
+    return res.status(503).json({ error: 'Administrator authentication is not configured. Set JWT_SECRET in the deployment environment.' });
+  }
   const token = req.headers['authorization']?.split(' ')[1];
   if (!token) return res.status(401).json({ error: 'Unauthorized' });
   try { 
@@ -109,6 +117,9 @@ const auth = (req, res, next) => {
 };
 
 const staffAuth = (req, res, next) => {
+  if (!authConfigurationReady) {
+    return res.status(503).json({ error: 'Staff authentication is not configured. Set JWT_SECRET in the deployment environment.' });
+  }
   const token = req.headers['authorization']?.split(' ')[1];
   if (!token) return res.status(401).json({ error: 'Unauthorized' });
   try {
@@ -373,6 +384,9 @@ app.post('/api/mpesa/stkpush', (req, res) => {
 const adminLoginAttempts = new Map();
 const staffLoginAttempts = new Map();
 app.post('/api/admin/login', (req,res) => {
+  if (!authConfigurationReady || !setting('admin_password_hash')) {
+    return res.status(503).json({ error: 'Administrator sign-in is unavailable until JWT_SECRET and ADMIN_PASSWORD are configured.' });
+  }
   const ip = req.ip || req.socket.remoteAddress || 'unknown';
   const now = Date.now();
   for (const [address, attempt] of adminLoginAttempts) {
@@ -395,6 +409,9 @@ app.post('/api/admin/login', (req,res) => {
 });
 
 app.post('/api/staff/login', (req, res) => {
+  if (!authConfigurationReady) {
+    return res.status(503).json({ error: 'Staff sign-in is unavailable until JWT_SECRET is configured.' });
+  }
   const ip = req.ip || req.socket.remoteAddress || 'unknown';
   const now = Date.now();
   for (const [address, attempt] of staffLoginAttempts) {
@@ -1358,4 +1375,8 @@ app.use((error, req, res, next) => {
   res.status(500).json({ error: 'An unexpected server error occurred.' });
 });
 
-app.listen(PORT, HOST, () => console.log(`Insta Cleaning OS running at http://${HOST}:${PORT}`));
+module.exports = app;
+
+if (require.main === module) {
+  app.listen(PORT, HOST, () => console.log(`Insta Cleaning OS running at http://${HOST}:${PORT}`));
+}

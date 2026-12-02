@@ -18,6 +18,12 @@ Open [http://127.0.0.1:3000](http://127.0.0.1:3000). The first setup creates a p
 
 The app binds to `127.0.0.1` by default. To expose it on a trusted network, set `HOST=0.0.0.0` in `.env`; do not expose this development deployment directly to the public internet.
 
+## Vercel deployment
+
+The Vercel function entry point is `api/index.js`. Configure `JWT_SECRET` (at least 32 characters) and `ADMIN_PASSWORD` (at least 12 characters) in the Vercel project environment variables, then redeploy. Without these values, the public site can load, but admin/staff authentication returns a clear `503` instead of crashing the function.
+
+SQLite and uploads use `/tmp` on Vercel so the function can start on its read-only deployment filesystem. Vercel `/tmp` storage is temporary and instance-local; it is **not suitable for persistent customer, booking, payment, or upload data**. Before using these workflows in production, configure `INSTA_DB_PATH` only if it points to durable storage supported by your deployment, or migrate to a managed database and persistent object storage. Do not treat successful form submissions backed by temporary SQLite as durable records.
+
 Administrators sign in at `/admin.html` and can change the administrator password from Staff & Commissions. That password is stored as a salted password hash in the local database; the `.env` value is used to bootstrap a fresh database. Changing it invalidates existing administrator sessions. Administrators can create staff accounts, assign and disable logins, and reset staff passwords. Share each generated temporary password privately; it is displayed only once. Staff sign in separately at `/staff.html` and can see/update only jobs assigned to their account.
 
 ## Existing data
